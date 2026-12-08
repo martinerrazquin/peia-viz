@@ -1,0 +1,53 @@
+.site {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-header,
+.site-main,
+.site-footer {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding-inline: var(--space-4);
+}
+
+.site-header {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-grid);
+}
+
+.site-brand {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.site-main {
+  flex: 1;
+  padding-block: var(--space-5);
+}
+
+.site-footer {
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--color-grid);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.credits summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.credits-body {
+  margin-top: var(--space-2);
+  max-width: 70ch;
+}
+
+.credits-body ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}

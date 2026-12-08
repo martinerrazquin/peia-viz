@@ -1,0 +1,54 @@
+/*
+ * Tokens visuales compartidos por todas las visualizaciones PEIA.
+ * Paleta semántica (lineamientos §2): población/teoría gris azulado,
+ * observaciones y última réplica naranja, estimaciones acumuladas verde azulado.
+ * Valores iniciales: se ajustan tras la revisión visual en navegador.
+ */
+:root {
+  /* Superficie y texto */
+  --color-bg: #ffffff;
+  --color-surface-subtle: #f6f8fa;
+  --color-text: #17212b;
+  --color-text-secondary: #526171;
+  --color-grid: #e4e8ed;
+  --color-border: #d3d9e0;
+  --color-focus: #1d4ed8;
+
+  /* Semántica estadística */
+  --color-population: #526b82;
+  --color-observation: #b45309;
+  --color-accumulation: #0f766e;
+  --color-reference: #475569;
+  --color-true-param: #1f2933;
+
+  /* Tipografía */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.625rem;
+  --line-height: 1.5;
+
+  /* Espaciado */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* Forma */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --content-max-width: 1120px;
+
+  /* Movimiento */
+  --duration-ui: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-ui: 0ms;
+  }
+}

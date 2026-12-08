@@ -1,0 +1,16 @@
+.vis-header {
+  margin-bottom: var(--space-5);
+}
+
+.vis-header h1 {
+  font-size: var(--font-size-xl);
+}
+
+.vis-subtitle {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.vis-placeholder {
+  color: var(--color-text-secondary);
+}
