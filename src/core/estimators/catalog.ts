@@ -1,0 +1,178 @@
+/**
+ * Catálogo de estimadores y su compatibilidad con cada familia poblacional.
+ * La media y la proporción comparten operación, no metadatos de presentación.
+ */
+import type { Family, PopulationModel } from '../distributions/registry'
+import {
+  maximum,
+  maximumCorrected,
+  mean,
+  median,
+  sum,
+  twiceMean,
+  varianceCorrected,
+  varianceMle,
+} from './statistics'
+
+/** Parámetro poblacional que se estima. */
+export type TargetId = 'mu' | 'sigma2' | 'p' | 'theta'
+
+export interface TargetSpec {
+  id: TargetId
+  /** Símbolo LaTeX del parámetro. */
+  symbolTex: string
+  /** Etiqueta del grupo en el selector. */
+  groupLabel: string
+  /** ¿Mismas unidades que X? Entonces la distribución muestral comparte el eje x de la población. */
+  sameUnitsAsX: boolean
+}
+
+export const targets: Record<TargetId, TargetSpec> = {
+  mu: { id: 'mu', symbolTex: '\\mu', groupLabel: 'Estimadores de μ', sameUnitsAsX: true },
+  sigma2: { id: 'sigma2', symbolTex: '\\sigma^2', groupLabel: 'Estimadores de σ²', sameUnitsAsX: false },
+  p: { id: 'p', symbolTex: 'p', groupLabel: 'Estimadores de p', sameUnitsAsX: true },
+  theta: { id: 'theta', symbolTex: '\\theta', groupLabel: 'Estimadores de θ', sameUnitsAsX: true },
+}
+
+export interface EstimatorDefinition {
+  /** Identificador estable dentro de la familia. */
+  id: string
+  family: Family
+  label: string
+  target: TargetId
+  /** Fórmula de la estimación con datos observados (minúsculas), sin el valor. */
+  formulaTex: string
+  /** Estimador como variable aleatoria (mayúsculas), para referencias teóricas. */
+  randomVariableTex: string
+  minN: number
+  estimate: (sample: readonly number[]) => number
+  /**
+   * Para estimadores con valores en una retícula (proporción k/n): clave
+   * entera de acumulación. La coordenada es k/n; nunca se agrupa por redondeo.
+   */
+  lattice?: {
+    key: (sample: readonly number[]) => number
+    coordinate: (key: number, n: number) => number
+  }
+}
+
+const SUM_X = '\\sum_{i=1}^{n} x_i'
+const SUM_SQ = '\\sum_{i=1}^{n} (x_i - \\bar{x})^2'
+const MAX_X = '\\max(x_1, \\ldots, x_n)'
+
+export const estimatorCatalog: readonly EstimatorDefinition[] = [
+  {
+    id: 'mean',
+    family: 'normal',
+    label: 'Media muestral (MV)',
+    target: 'mu',
+    formulaTex: `\\bar{x} = \\frac{1}{n} ${SUM_X}`,
+    randomVariableTex: '\\bar{X}',
+    minN: 1,
+    estimate: mean,
+  },
+  {
+    id: 'median',
+    family: 'normal',
+    label: 'Mediana muestral',
+    target: 'mu',
+    formulaTex: '\\operatorname{Med}(x_1, \\ldots, x_n)',
+    randomVariableTex: '\\operatorname{Med}(X_1, \\ldots, X_n)',
+    minN: 1,
+    estimate: median,
+  },
+  {
+    id: 'variance-corrected',
+    family: 'normal',
+    label: 'Varianza corregida',
+    target: 'sigma2',
+    formulaTex: `s^2 = \\frac{1}{n-1} ${SUM_SQ}`,
+    randomVariableTex: 'S^2',
+    minN: 2,
+    estimate: varianceCorrected,
+  },
+  {
+    id: 'variance-mle',
+    family: 'normal',
+    label: 'Varianza (MV)',
+    target: 'sigma2',
+    formulaTex: `\\hat{\\sigma}^2 = \\frac{1}{n} ${SUM_SQ}`,
+    randomVariableTex: '\\hat{\\sigma}^2',
+    minN: 2,
+    estimate: varianceMle,
+  },
+  {
+    id: 'mean',
+    family: 'bernoulli',
+    label: 'Proporción muestral (MV)',
+    target: 'p',
+    formulaTex: `\\hat{p} = \\frac{1}{n} ${SUM_X}`,
+    randomVariableTex: '\\hat{p}',
+    minN: 1,
+    estimate: mean,
+    lattice: {
+      key: (sample) => Math.round(sum(sample)), // observaciones 0/1: la suma ya es entera
+      coordinate: (k, n) => k / n,
+    },
+  },
+  {
+    id: 'max',
+    family: 'uniform',
+    label: 'Máximo muestral (MV)',
+    target: 'theta',
+    formulaTex: `\\hat{\\theta} = ${MAX_X}`,
+    randomVariableTex: 'M',
+    minN: 1,
+    estimate: maximum,
+  },
+  {
+    id: 'max-corrected',
+    family: 'uniform',
+    label: 'Máximo corregido',
+    target: 'theta',
+    formulaTex: `\\hat{\\theta} = \\frac{n+1}{n} ${MAX_X}`,
+    randomVariableTex: 'T',
+    minN: 1,
+    estimate: maximumCorrected,
+  },
+  {
+    id: 'twice-mean',
+    family: 'uniform',
+    label: 'Dos veces la media',
+    target: 'theta',
+    formulaTex: '\\hat{\\theta} = 2\\bar{x}',
+    randomVariableTex: '2\\bar{X}',
+    minN: 1,
+    estimate: twiceMean,
+  },
+]
+
+/** Estimadores compatibles con una familia, en orden de presentación. */
+export function estimatorsFor(family: Family): EstimatorDefinition[] {
+  return estimatorCatalog.filter((e) => e.family === family)
+}
+
+export function findEstimator(family: Family, id: string): EstimatorDefinition {
+  const found = estimatorCatalog.find((e) => e.family === family && e.id === id)
+  if (!found) throw new Error(`Estimador desconocido para ${family}: ${id}`)
+  return found
+}
+
+/** Valor verdadero del parámetro objetivo bajo el modelo (conocido en la simulación). */
+export function trueValue(model: PopulationModel, target: TargetId): number {
+  switch (target) {
+    case 'mu':
+      if (model.family === 'normal') return model.params.mu
+      break
+    case 'sigma2':
+      if (model.family === 'normal') return model.params.sigma ** 2
+      break
+    case 'p':
+      if (model.family === 'bernoulli') return model.params.p
+      break
+    case 'theta':
+      if (model.family === 'uniform') return model.params.theta
+      break
+  }
+  throw new Error(`El objetivo ${target} no corresponde a la familia ${model.family}`)
+}
