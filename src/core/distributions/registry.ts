@@ -1,4 +1,5 @@
 import { bernoulli, type BernoulliParams } from './bernoulli'
+import { exponential, type ExponentialParams } from './exponential'
 import { normal, type NormalParams } from './normal'
 import type { DistributionDefinition, ParamRecord } from './types'
 import { uniform, type UniformParams } from './uniform'
@@ -8,6 +9,7 @@ export interface FamilyParams {
   normal: NormalParams
   bernoulli: BernoulliParams
   uniform: UniformParams
+  exponential: ExponentialParams
 }
 
 export type Family = keyof FamilyParams
@@ -19,10 +21,10 @@ export type PopulationModel = {
 
 type Registry = { [F in Family]: DistributionDefinition<FamilyParams[F]> }
 
-export const distributions: Registry = { normal, bernoulli, uniform }
+export const distributions: Registry = { normal, bernoulli, uniform, exponential }
 
 /** Orden de presentación en el selector. */
-export const familyOrder: readonly Family[] = ['normal', 'bernoulli', 'uniform']
+export const familyOrder: readonly Family[] = ['normal', 'bernoulli', 'uniform', 'exponential']
 
 /**
  * Definición tipada para un modelo. TypeScript no correlaciona la familia con
@@ -44,5 +46,7 @@ export function withModel<R>(
       return fn(bernoulli, model.params)
     case 'uniform':
       return fn(uniform, model.params)
+    case 'exponential':
+      return fn(exponential, model.params)
   }
 }

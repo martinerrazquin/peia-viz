@@ -57,3 +57,18 @@ describe('estadísticos (§9.1)', () => {
     expect(x).toEqual([3, 1, 2])
   })
 })
+
+describe('inversa de la media (MV de λ)', () => {
+  it('x = [0.5, 1, 1.5, 2, 5]: x̄ = 2, λ̂ = 0,5', async () => {
+    const { reciprocalMean } = await import('./statistics')
+    expect(reciprocalMean([0.5, 1, 1.5, 2, 5])).toBeCloseTo(0.5, 14)
+    expect(reciprocalMean([0.25])).toBe(4)
+    expect(() => reciprocalMean([0, 0])).toThrow(RangeError)
+  })
+
+  it('corregida: λ̃ = (n − 1)/Σxᵢ, n ≥ 2', async () => {
+    const { reciprocalMeanCorrected } = await import('./statistics')
+    expect(reciprocalMeanCorrected([0.5, 1, 1.5, 2, 5])).toBeCloseTo(0.4, 14)
+    expect(() => reciprocalMeanCorrected([3])).toThrow(RangeError)
+  })
+})

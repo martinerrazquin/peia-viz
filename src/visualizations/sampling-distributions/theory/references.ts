@@ -10,6 +10,8 @@ import type { PopulationModel } from '../../../core/distributions/registry'
 import type { EstimatorDefinition } from '../../../core/estimators/catalog'
 import {
   binomialPmf,
+  inverseGammaPdf,
+  inverseGammaQuantile,
   normalPdf,
   scaledBetaN1Pdf,
   scaledChiSquarePdf,
@@ -140,6 +142,34 @@ export function exactReference(
           )
         default:
           return null // dos veces la media: no implementada en V1
+      }
+    }
+    case 'exponential': {
+      const { lambda } = model.params
+      // c/ΣXᵢ con ΣXᵢ ~ Gamma(n, λ)  ⇒  Gamma-inversa(n, cλ).
+      let c: number
+      let tex: string
+      switch (estimator.id) {
+        case 'reciprocal-mean':
+          c = n
+          tex = '\\hat{\\lambda} = \\frac{n}{\\sum X_i},\\quad \\sum_{i=1}^{n} X_i \\sim \\operatorname{Gamma}(n,\\, \\lambda)'
+          break
+        case 'reciprocal-mean-corrected':
+          c = n - 1
+          tex = '\\tilde{\\lambda} = \\frac{n-1}{\\sum X_i},\\quad \\sum_{i=1}^{n} X_i \\sim \\operatorname{Gamma}(n,\\, \\lambda)'
+          break
+        default:
+          return null
+      }
+      const beta = c * lambda
+      return {
+        measure: 'pdf',
+        exactness: 'exact',
+        tex,
+        support: [0, Infinity],
+        // Cola derecha pesada (con n = 1 la esperanza es infinita): cuantil 0,99 como rango relevante.
+        relevantRange: [0, inverseGammaQuantile(0.99, n, beta)],
+        density: (y) => inverseGammaPdf(y, n, beta),
       }
     }
   }

@@ -8,6 +8,8 @@ import {
   maximumCorrected,
   mean,
   median,
+  reciprocalMean,
+  reciprocalMeanCorrected,
   sum,
   twiceMean,
   varianceCorrected,
@@ -15,7 +17,7 @@ import {
 } from './statistics'
 
 /** Parámetro poblacional que se estima. */
-export type TargetId = 'mu' | 'sigma2' | 'p' | 'theta'
+export type TargetId = 'mu' | 'sigma2' | 'p' | 'theta' | 'lambda'
 
 export interface TargetSpec {
   id: TargetId
@@ -32,6 +34,8 @@ export const targets: Record<TargetId, TargetSpec> = {
   sigma2: { id: 'sigma2', symbolTex: '\\sigma^2', groupLabel: 'Estimadores de σ²', sameUnitsAsX: false },
   p: { id: 'p', symbolTex: 'p', groupLabel: 'Estimadores de p', sameUnitsAsX: true },
   theta: { id: 'theta', symbolTex: '\\theta', groupLabel: 'Estimadores de θ', sameUnitsAsX: true },
+  // λ tiene unidades de 1/X: eje propio.
+  lambda: { id: 'lambda', symbolTex: '\\lambda', groupLabel: 'Estimadores de λ', sameUnitsAsX: false },
 }
 
 export interface EstimatorDefinition {
@@ -145,6 +149,26 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     minN: 1,
     estimate: twiceMean,
   },
+  {
+    id: 'reciprocal-mean',
+    family: 'exponential',
+    label: 'Inversa de la media (MV)',
+    target: 'lambda',
+    formulaTex: `\\hat{\\lambda} = \\frac{1}{\\bar{x}} = \\frac{n}{${SUM_X}}`,
+    randomVariableTex: '\\hat{\\lambda}',
+    minN: 1,
+    estimate: reciprocalMean,
+  },
+  {
+    id: 'reciprocal-mean-corrected',
+    family: 'exponential',
+    label: 'Inversa de la media corregida',
+    target: 'lambda',
+    formulaTex: `\\tilde{\\lambda} = \\frac{n-1}{${SUM_X}}`,
+    randomVariableTex: '\\tilde{\\lambda}',
+    minN: 2,
+    estimate: reciprocalMeanCorrected,
+  },
 ]
 
 /** Estimadores compatibles con una familia, en orden de presentación. */
@@ -172,6 +196,9 @@ export function trueValue(model: PopulationModel, target: TargetId): number {
       break
     case 'theta':
       if (model.family === 'uniform') return model.params.theta
+      break
+    case 'lambda':
+      if (model.family === 'exponential') return model.params.lambda
       break
   }
   throw new Error(`El objetivo ${target} no corresponde a la familia ${model.family}`)

@@ -11,6 +11,7 @@ describe('catálogo de estimadores', () => {
     ])
     expect(estimatorsFor('bernoulli').map((e) => e.id)).toEqual(['mean'])
     expect(estimatorsFor('uniform').map((e) => e.id)).toEqual(['max', 'max-corrected', 'twice-mean'])
+    expect(estimatorsFor('exponential').map((e) => e.id)).toEqual(['reciprocal-mean', 'reciprocal-mean-corrected'])
   })
 
   it('identificadores únicos dentro de cada familia', () => {
@@ -42,11 +43,13 @@ describe('catálogo de estimadores', () => {
   it('valor verdadero del objetivo', () => {
     expect(trueValue({ family: 'normal', params: { mu: 1, sigma: 2 } }, 'sigma2')).toBe(4)
     expect(trueValue({ family: 'uniform', params: { theta: 5 } }, 'theta')).toBe(5)
+    expect(trueValue({ family: 'exponential', params: { lambda: 2 } }, 'lambda')).toBe(2)
     expect(() => trueValue({ family: 'uniform', params: { theta: 5 } }, 'mu')).toThrow()
   })
 
-  it('sólo σ² usa un eje distinto del de la población', () => {
+  it('σ² y λ usan un eje distinto del de la población', () => {
     expect(targets.sigma2.sameUnitsAsX).toBe(false)
+    expect(targets.lambda.sameUnitsAsX).toBe(false)
     expect(targets.mu.sameUnitsAsX && targets.p.sameUnitsAsX && targets.theta.sameUnitsAsX).toBe(true)
   })
 })

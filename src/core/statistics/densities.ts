@@ -4,7 +4,7 @@
  * hace falta). Devuelven el valor matemático: en una singularidad real
  * devuelven Infinity; los gráficos evalúan puntos interiores.
  */
-import { logBinomialCoefficient, logGammaHalfInteger } from './special'
+import { logBinomialCoefficient, logFactorial, logGammaHalfInteger } from './special'
 
 const LOG_2PI = Math.log(2 * Math.PI)
 
@@ -66,4 +66,53 @@ export function scaledBetaN1Cdf(t: number, n: number, c: number): number {
   if (t <= 0) return 0
   if (t >= c) return 1
   return Math.exp(n * Math.log(t / c))
+}
+
+/** Densidad Exp(λ) (parametrización por tasa): λ·e^(−λx) para x ≥ 0. */
+export function exponentialPdf(x: number, lambda: number): number {
+  if (!(lambda > 0)) throw new RangeError(`exponentialPdf requiere λ > 0: ${lambda}`)
+  return x < 0 ? 0 : lambda * Math.exp(-lambda * x)
+}
+
+/**
+ * Gamma-inversa con forma entera n y escala β > 0:
+ * f(y) = β^n y^(−n−1) e^(−β/y) / Γ(n),  y > 0.
+ *
+ * Si S = X₁ + … + Xₙ ~ Gamma(n, tasa λ) (suma de exponenciales), entonces
+ * c/S ~ Gamma-inversa(n, cλ). Así, λ̂ = n/S usa β = nλ y λ̃ = (n−1)/S usa β = (n−1)λ.
+ */
+export function inverseGammaPdf(y: number, n: number, beta: number): number {
+  if (!Number.isInteger(n) || n < 1) throw new RangeError(`inverseGammaPdf requiere n entero ≥ 1: ${n}`)
+  if (!(beta > 0)) throw new RangeError(`inverseGammaPdf requiere β > 0: ${beta}`)
+  if (y <= 0) return 0
+  const logDensity = n * Math.log(beta) - logFactorial(n - 1) - (n + 1) * Math.log(y) - beta / y
+  return Math.exp(logDensity)
+}
+
+/**
+ * F(y) = P(β/Y' ≤ y) con Y' ~ Gamma(n, 1):  Σ_{k=0}^{n−1} e^(−x) x^k / k!,  x = β/y
+ * (cola de Poisson; exacta porque la forma es entera).
+ */
+export function inverseGammaCdf(y: number, n: number, beta: number): number {
+  if (y <= 0) return 0
+  if (!Number.isFinite(y)) return 1
+  const x = beta / y
+  const logX = Math.log(x)
+  let total = 0
+  for (let k = 0; k < n; k++) total += Math.exp(-x + k * logX - logFactorial(k))
+  return Math.min(1, total)
+}
+
+/** Cuantil de la Gamma-inversa (forma entera) por bisección sobre la CDF exacta. */
+export function inverseGammaQuantile(prob: number, n: number, beta: number): number {
+  if (!(prob > 0 && prob < 1)) throw new RangeError(`requiere 0 < prob < 1: ${prob}`)
+  let lo = 0
+  let hi = beta / n
+  while (inverseGammaCdf(hi, n, beta) < prob) hi *= 2
+  for (let i = 0; i < 200 && hi - lo > 1e-12 * hi; i++) {
+    const mid = (lo + hi) / 2
+    if (inverseGammaCdf(mid, n, beta) < prob) lo = mid
+    else hi = mid
+  }
+  return (lo + hi) / 2
 }

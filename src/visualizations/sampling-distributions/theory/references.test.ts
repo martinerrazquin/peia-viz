@@ -3,7 +3,7 @@ import type { PopulationModel } from '../../../core/distributions/registry'
 import { findEstimator } from '../../../core/estimators/catalog'
 import { createSeededRandom } from '../../../core/random/seeded'
 import { sampleIID } from '../../../core/sampling/sample'
-import { sampleMean, sampleVariance, simpson } from '../../../test-utils/numeric'
+import { sampleMean, sampleVariance, simpson, simpsonPiecewise } from '../../../test-utils/numeric'
 import { approximateReference, type DensityReference, exactReference, type MassReference } from './references'
 
 const N01 = (mu: number, sigma: number): PopulationModel => ({ family: 'normal', params: { mu, sigma } })
@@ -138,5 +138,86 @@ describe('Monte Carlo con B = 10 000 (fuente determinista sólo para tests)', ()
     // F_M(0,5) = 1/32
     const below = max.filter((v) => v <= 0.5).length / B
     expect(Math.abs(below - 1 / 32)).toBeLessThan(4 * Math.sqrt((1 / 32) * (31 / 32) / B))
+  })
+})
+
+describe('Exponencial / inversa de la media: λ̂ = n/ΣXᵢ', () => {
+  const EXP = (lambda: number): PopulationModel => ({ family: 'exponential', params: { lambda } })
+  const est = findEstimator('exponential', 'reciprocal-mean')
+
+  it('n = 1: f(y) = (λ/y²)·e^(−λ/y)', () => {
+    const ref = asDensity(exactReference(EXP(2), est, 1))
+    for (const y of [0.5, 2, 7]) expect(ref.density(y)).toBeCloseTo((2 / y ** 2) * Math.exp(-2 / y), 13)
+    expect(ref.density(0)).toBe(0)
+    expect(ref.support).toEqual([0, Infinity])
+  })
+
+  it('integra 1 y E[λ̂] = nλ/(n − 1) (sesgada) para n ≥ 2', async () => {
+    for (const [n, lambda] of [
+      [5, 1],
+      [10, 0.1],
+      [500, 5],
+    ] as const) {
+      const { inverseGammaQuantile } = await import('../../../core/statistics/densities')
+      const ref = asDensity(exactReference(EXP(lambda), est, n))
+      // Cola derecha pesada: integrar por tramos hasta el cuantil 1 − 10⁻¹³.
+      const cuts = [1e-12, ...[0.5, 0.99, 0.9999, 0.999999, 1 - 1e-13].map((q) => inverseGammaQuantile(q, n, n * lambda))]
+      expect(simpsonPiecewise(ref.density, cuts)).toBeCloseTo(1, 7)
+      expect(simpsonPiecewise((y) => y * ref.density(y), cuts)).toBeCloseTo((n * lambda) / (n - 1), 5)
+    }
+  })
+
+  it('CDF y cuantil coherentes con la densidad', async () => {
+    const { inverseGammaCdf, inverseGammaQuantile } = await import('../../../core/statistics/densities')
+    const ref = asDensity(exactReference(EXP(1), est, 5))
+    expect(inverseGammaCdf(1.3, 5, 5)).toBeCloseTo(simpson(ref.density, 1e-12, 1.3), 9)
+    const q = inverseGammaQuantile(0.99, 5, 5)
+    expect(inverseGammaCdf(q, 5, 5)).toBeCloseTo(0.99, 10)
+    expect(ref.relevantRange[1]).toBeCloseTo(q, 12)
+    // n = 1: cuantil cerrado λ/(−ln p)
+    expect(inverseGammaQuantile(0.99, 1, 1)).toBeCloseTo(1 / -Math.log(0.99), 8)
+  })
+
+  it('Monte Carlo B = 10 000, n = 5, λ = 1: media nλ/(n−1) = 1,25 y P(λ̂ ≤ λ)', async () => {
+    const { inverseGammaCdf } = await import('../../../core/statistics/densities')
+    const rng = createSeededRandom(77)
+    const B = 10000
+    const values: number[] = []
+    for (let b = 0; b < B; b++) values.push(est.estimate(sampleIID(EXP(1), 5, rng)))
+    // Var(λ̂) = n²λ²/((n−1)²(n−2)) = 25/48
+    expect(Math.abs(sampleMean(values) - 1.25)).toBeLessThan(4 * Math.sqrt(25 / 48 / B))
+    const p = inverseGammaCdf(1, 5, 5)
+    const below = values.filter((v) => v <= 1).length / B
+    expect(Math.abs(below - p)).toBeLessThan(4 * Math.sqrt((p * (1 - p)) / B))
+    expect(values.every((v) => v > 0)).toBe(true)
+  })
+})
+
+describe('Exponencial / inversa de la media corregida: λ̃ = (n−1)/ΣXᵢ', () => {
+  const EXP = (lambda: number): PopulationModel => ({ family: 'exponential', params: { lambda } })
+  const est = findEstimator('exponential', 'reciprocal-mean-corrected')
+
+  it('sin referencia con n < 2; insesgada para n ≥ 3 (E[λ̃] = λ)', async () => {
+    const { inverseGammaQuantile } = await import('../../../core/statistics/densities')
+    expect(exactReference(EXP(1), est, 1)).toBeNull()
+    for (const [n, lambda] of [
+      [3, 1],
+      [20, 2.5],
+    ] as const) {
+      const ref = asDensity(exactReference(EXP(lambda), est, n))
+      // Cola derecha pesada: integrar por tramos hasta el cuantil 1 − 10⁻¹³.
+      const cuts = [1e-12, ...[0.5, 0.99, 0.9999, 0.999999, 1 - 1e-13].map((q) => inverseGammaQuantile(q, n, (n - 1) * lambda))]
+      expect(simpsonPiecewise(ref.density, cuts)).toBeCloseTo(1, 7)
+      expect(simpsonPiecewise((y) => y * ref.density(y), cuts)).toBeCloseTo(lambda, 4)
+    }
+  })
+
+  it('Monte Carlo B = 10 000, n = 5, λ = 1: media λ', () => {
+    const rng = createSeededRandom(91)
+    const B = 10000
+    const values: number[] = []
+    for (let b = 0; b < B; b++) values.push(est.estimate(sampleIID(EXP(1), 5, rng)))
+    // Var(λ̃) = λ²/(n−2) = 1/3
+    expect(Math.abs(sampleMean(values) - 1)).toBeLessThan(4 * Math.sqrt(1 / 3 / B))
   })
 })
