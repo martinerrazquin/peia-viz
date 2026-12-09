@@ -6,13 +6,16 @@ export function procedureNote(procedureId: string): string | null {
         'Welch no supone varianzas iguales. Usa el error estándar estimado √(s₁²/n₁ + s₂²/n₂) y aproxima la ' +
         'distribución del pivote por una t con ν̂ grados de libertad (Satterthwaite), sin redondear. Como ν̂ ' +
         'depende de s₁ y s₂, el valor crítico cambia de muestra en muestra. Su nivel es aproximado: la cobertura ' +
-        'real depende de σ₁/σ₂ y de los tamaños; con muestras chicas suele quedar algo por encima de lo nominal.'
+        'real depende de σ₁/σ₂ y de los tamaños, y con muestras chicas puede alejarse de lo nominal en cualquier ' +
+        'sentido. Con n₁ = n₂ = 2 y varianzas iguales cubre 97,2 % al 95 %; si la muestra chica viene de la ' +
+        'población más variable (σ₁ = 2, n₁ = 2 frente a σ₂ = 1, n₂ = 10) cubre sólo 88,2 %.'
       )
     case 'wald-difference':
       return (
         'Wald usa la aproximación normal de p̂₁ − p̂₂ con el error estándar estimado (sin combinar las muestras). ' +
         'Su nivel es asintótico: con n chicos o proporciones cerca de 0 o de 1 cubre bastante menos que lo ' +
-        'nominal, y si las dos muestras no tienen éxitos (o tienen sólo éxitos) el intervalo se reduce a un punto.'
+        'nominal. Si cada muestra tiene sólo fracasos o sólo éxitos, el error estándar estimado es 0 y el ' +
+        'intervalo se reduce a un punto.'
       )
     case 'agresti-caffo':
       return (

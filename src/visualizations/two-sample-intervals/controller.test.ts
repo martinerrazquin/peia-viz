@@ -88,6 +88,32 @@ describe('réplicas', () => {
   })
 })
 
+describe('Bernoulli', () => {
+  it('la cobertura simulada de Wald y de Agresti–Caffo se acerca a su nivel exacto (B = 4.000)', () => {
+    for (const procedureId of ['wald-difference', 'agresti-caffo']) {
+      const { c, scheduler } = setup(41)
+      c.setFamily('bernoulli')
+      c.setProcedure(procedureId)
+      c.setParam(0, 'p', 0.1)
+      c.setParam(1, 'p', 0.2)
+      for (let i = 0; i < 4; i++) runBatch(c, scheduler, 1000)
+      const s = c.getState()
+      const exact = exactLevel(s) as number
+      expect(Math.abs(s.tally.covered / 4000 - exact)).toBeLessThan(4.5 * Math.sqrt((exact * (1 - exact)) / 4000))
+    }
+  })
+
+  it('nivel exacto con p₁ = 0,1, p₂ = 0,2, n = 10: Wald 87,5 %, Agresti–Caffo 98,6 %', () => {
+    const { c } = setup()
+    c.setFamily('bernoulli')
+    c.setParam(0, 'p', 0.1)
+    c.setParam(1, 'p', 0.2)
+    expect(exactLevel(c.getState())).toBeCloseTo(0.875, 3)
+    c.setProcedure('agresti-caffo')
+    expect(exactLevel(c.getState())).toBeCloseTo(0.986, 3)
+  })
+})
+
 describe('configuración', () => {
   it('n mínimo 2 por muestra en Welch', () => {
     const { c } = setup()
