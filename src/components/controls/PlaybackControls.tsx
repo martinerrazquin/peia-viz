@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 export interface PlaybackControlsProps {
-  /** Ejecución avanzando (muestra «Pausa»). */
+  /** Ejecución avanzando (muestra «Pausar»). */
   running: boolean
   /** Hay ejecución pausada (muestra «Reanudar»). */
   paused: boolean
@@ -67,7 +67,7 @@ export function PlaybackControls({
   children,
   status,
 }: PlaybackControlsProps) {
-  const playLabel = running ? 'Pausa' : paused ? 'Reanudar' : 'Play'
+  const playLabel = running ? 'Pausar' : paused ? 'Reanudar' : 'Iniciar'
   return (
     <div className="playback">
       <div className="playback-actions">
