@@ -9,6 +9,7 @@ import { ParameterSliders } from '../../components/experiment/ParameterSliders'
 import { PopulationPlot } from '../../components/experiment/PopulationPlot'
 import { limitMessage, MAX_ANIMATED_OBSERVATIONS } from '../../components/experiment/runner'
 import { SamplePlot } from '../../components/experiment/SamplePlot'
+import { useThrottledWhile } from '../../components/experiment/useThrottledWhile'
 import { sampleSizesFor } from '../../components/experiment/sampleSizes'
 import { IntervalResults } from '../../components/intervals/IntervalResults'
 import '../../components/intervals/intervals.css'
@@ -48,6 +49,7 @@ const SAMPLE_HEIGHT = 92
 const STACK_HEIGHT = 330
 const LEVELS = CONFIDENCE_LEVELS.map((l) => l.level)
 const POPULATIONS: readonly PopulationIndex[] = [0, 1]
+const BATCH_REFRESH_MS = 250
 
 /** VIS-03 · Intervalos de confianza para dos poblaciones. */
 export function TwoSampleIntervalsView() {
@@ -70,8 +72,11 @@ export function TwoSampleIntervalsView() {
   const B = state.summaries.length
   const running = isRunning(state)
   const phase = state.pending?.phase ?? null
-  const samples = displayedSamples(state)
-  const shown = displayedReplica(state)
+  // Durante un lote, las muestras y la fórmula se refrescan a lo sumo 4 veces por segundo: con n = 500 por
+  // muestra, redibujarlas en cada bloque traba la página y no se alcanzan a leer.
+  const inBatch = state.batch !== null
+  const samples = useThrottledWhile(displayedSamples(state), inBatch, BATCH_REFRESH_MS)
+  const shown = useThrottledWhile(displayedReplica(state), inBatch, BATCH_REFRESH_MS)
   const intervals = useMemo(() => stackIntervals(state), [state.summaries, state.prepared]) // eslint-disable-line react-hooks/exhaustive-deps
   // Las dos poblaciones comparten la escala vertical, para comparar sus densidades.
   const populations = useMemo(() => {

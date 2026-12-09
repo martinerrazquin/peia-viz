@@ -13,6 +13,10 @@ Visualizaciones publicadas:
   barra muestra qué proporción contiene al parámetro. Normal: μ con σ conocida (z), μ con σ
   desconocida (t) y σ² (χ²). Bernoulli: p con Wald y con Wilson, con su nivel exacto opcional.
   Cambiar el nivel recalcula los mismos intervalos sin generar muestras nuevas.
+- **Intervalos de confianza para dos poblaciones**: una muestra de cada población y un intervalo
+  para la diferencia. Dos normales: μ₁ − μ₂ con Welch (gl de Satterthwaite sin redondear). Dos
+  Bernoulli: p₁ − p₂ con Wald y con Agresti–Caffo. Los tres ofrecen su nivel exacto, calculado sin
+  simular.
 
 ## Desarrollo
 
@@ -41,19 +45,21 @@ una herramienta de revisión: el sitio no la necesita.
 ```text
 src/
   core/            matemática pura y testeable: distribuciones, muestreo, estimadores,
-                   densidades exactas, cuantiles (normal, t, χ²), procedimientos de intervalos,
+                   densidades exactas, cuantiles (normal, t, χ²), procedimientos de intervalos
+                   de una y dos poblaciones, interpolación de Chebyshev, cuadratura,
                    formato de números, dominios y geometría de gráficos
   components/      piezas reutilizables: gráficos SVG, controles, reloj y planificador, KaTeX,
                    motor de réplicas, población y muestra, pila de intervalos y barra de cobertura
   visualizations/
     sampling-distributions/   VIS-01: estado, controlador, vista y referencias teóricas
     confidence-intervals/     VIS-02: estado, controlador, vista y fórmulas
+    two-sample-intervals/     VIS-03: dos poblaciones, mismo esquema que VIS-02
   pages/           página inicial
   routes.ts        navegación por hash (compatible con GitHub Pages)
 ```
 
-Las visualizaciones futuras (intervalos de dos poblaciones, tests, estadística bayesiana)
-reutilizan `core` y `components`.
+Las visualizaciones futuras (tests de hipótesis, estadística bayesiana) reutilizan `core` y
+`components`.
 
 ## Publicación
 
