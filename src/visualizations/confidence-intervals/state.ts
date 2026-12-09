@@ -1,0 +1,170 @@
+/**
+ * Estado de VIS-02 y selectores puros.
+ *
+ * Por réplica se guardan sólo los estadísticos suficientes (x̄, s²): cambiar
+ * el nivel recalcula todos los intervalos con un único cálculo de cuantiles,
+ * sin generar datos nuevos. La cobertura y el ancho medio se llevan como
+ * sumas acumuladas y se rehacen al cambiar el nivel.
+ */
+import type { RunState } from '../../components/experiment/runner'
+import type { StackedInterval } from '../../components/intervals/stackLayout'
+import { defaultParams } from '../../core/distributions/types'
+import { distributions, type PopulationModel } from '../../core/distributions/registry'
+import { targets, trueValue } from '../../core/estimators/catalog'
+import { type AnyIntervalProcedure, findProcedure, type IntervalFamily, prepareFor } from '../../core/intervals/catalog'
+import { contains } from '../../core/intervals/coverage'
+import { CONFIDENCE_LEVELS, type ConfidenceLevel, DEFAULT_LEVEL_INDEX } from '../../core/intervals/levels'
+import type { PreparedInterval } from '../../core/intervals/types'
+import { containsDomain, type Domain, padDomain, populationSpan, unionDomain } from '../../core/plotting/domains'
+import { DEFAULT_N, DEFAULT_PROCEDURE, STACK_ROWS } from './config'
+
+export interface Config {
+  model: PopulationModel
+  procedureId: string
+  n: number
+}
+
+/** Una réplica: la muestra (para mostrarla y animarla) y sus estadísticos suficientes. */
+export interface Replica {
+  observations: readonly number[]
+  stats: unknown
+  estimate: number
+}
+
+/** Sumas acumuladas sobre todos los intervalos del nivel actual. */
+export interface IntervalTally {
+  covered: number
+  widthSum: number
+}
+
+export interface IntervalsState extends RunState<Replica> {
+  config: Config
+  /** Índice en CONFIDENCE_LEVELS. No forma parte de la configuración: cambiarlo no reinicia. */
+  levelIndex: number
+  /** Procedimiento preparado para (población, n, α): valores críticos ya calculados. */
+  prepared: PreparedInterval<unknown>
+  /** Estadísticos de cada réplica completada (B = summaries.length), en orden. */
+  summaries: readonly unknown[]
+  tally: IntervalTally
+  /** Última réplica completada. */
+  lastCompleted: Replica | null
+  /** Línea del parámetro verdadero (preferencia de vista: se conserva en todos los cambios). */
+  showTrueValue: boolean
+  /** Eje de población y muestra: sólo se expande dentro de una familia; «Reiniciar» lo recompone. */
+  populationDomain: Domain
+  sampleSizeNotice: string | null
+}
+
+// ---------- Configuración ----------
+
+export function procedureOf(config: Config): AnyIntervalProcedure {
+  return findProcedure(config.model.family as IntervalFamily, config.procedureId) as AnyIntervalProcedure
+}
+
+export function levelOf(index: number): ConfidenceLevel {
+  return CONFIDENCE_LEVELS[index] ?? (CONFIDENCE_LEVELS[DEFAULT_LEVEL_INDEX] as ConfidenceLevel)
+}
+
+export function prepare(config: Config, levelIndex: number): PreparedInterval<unknown> {
+  return prepareFor(procedureOf(config), config.model, config.n, levelOf(levelIndex).alpha)
+}
+
+/** Valor verdadero del parámetro que cubre el procedimiento. */
+export function parameterOf(config: Config): number {
+  return trueValue(config.model, procedureOf(config).target)
+}
+
+export function defaultModel(): PopulationModel {
+  return { family: 'normal', params: defaultParams(distributions.normal) }
+}
+
+const POPULATION_PAD = 0.04
+
+/** Dominio de población y muestra para el modelo; expande el anterior si lo hay. */
+export function populationDomainFor(model: PopulationModel, previous: Domain | null): Domain {
+  const needed = padDomain(populationSpan(model), POPULATION_PAD)
+  if (!previous) return needed
+  return containsDomain(previous, needed) ? previous : unionDomain(previous, needed)
+}
+
+/** Eje de los intervalos: el de la población cuando el parámetro tiene las unidades de X. */
+export function intervalDomain(state: IntervalsState): Domain {
+  return state.populationDomain
+}
+
+export function createInitialState(run: RunState<Replica>): IntervalsState {
+  const config: Config = { model: defaultModel(), procedureId: DEFAULT_PROCEDURE, n: DEFAULT_N }
+  return {
+    ...run,
+    config,
+    levelIndex: DEFAULT_LEVEL_INDEX,
+    prepared: prepare(config, DEFAULT_LEVEL_INDEX),
+    summaries: [],
+    tally: { covered: 0, widthSum: 0 },
+    lastCompleted: null,
+    showTrueValue: true,
+    populationDomain: populationDomainFor(config.model, null),
+    sampleSizeNotice: null,
+  }
+}
+
+// ---------- Cálculos sobre los resúmenes ----------
+
+/** Suma la contribución de nuevos resúmenes a la cobertura y el ancho. */
+export function addToTally(
+  tally: IntervalTally,
+  prepared: PreparedInterval<unknown>,
+  summaries: readonly unknown[],
+  parameter: number,
+): IntervalTally {
+  let { covered, widthSum } = tally
+  for (const stats of summaries) {
+    const interval = prepared.compute(stats)
+    if (contains(interval, parameter)) covered += 1
+    widthSum += interval.upper - interval.lower
+  }
+  return { covered, widthSum }
+}
+
+// ---------- Selectores ----------
+
+export { canStartBatch, canStep, isRunning } from '../../components/experiment/runner'
+
+/** Últimos intervalos para la pila, del más viejo al más nuevo, con su número de réplica. */
+export function stackIntervals(state: IntervalsState): StackedInterval[] {
+  const { summaries, prepared } = state
+  const procedure = procedureOf(state.config)
+  const parameter = parameterOf(state.config)
+  const first = Math.max(0, summaries.length - STACK_ROWS)
+  const out: StackedInterval[] = []
+  for (let i = first; i < summaries.length; i++) {
+    const stats = summaries[i]
+    const interval = prepared.compute(stats)
+    out.push({ ...interval, id: i + 1, estimate: procedure.estimate(stats), covers: contains(interval, parameter) })
+  }
+  return out
+}
+
+/** Muestra visible: la réplica en curso desde que se asienta, o la última completada. */
+export function displayedSample(s: IntervalsState): readonly number[] {
+  if (s.pending) return s.pending.phase === 'sampling' ? [] : s.pending.observations
+  return s.lastCompleted?.observations ?? []
+}
+
+/** Réplica cuyo intervalo se muestra con números: la provisional desde el cálculo, o la última completada. */
+export function displayedReplica(s: IntervalsState): { replica: Replica; provisional: boolean } | null {
+  if (s.pending) {
+    return s.pending.phase === 'computing' || s.pending.phase === 'accumulating'
+      ? { replica: s.pending, provisional: true }
+      : null
+  }
+  return s.lastCompleted ? { replica: s.lastCompleted, provisional: false } : null
+}
+
+export function meanWidth(s: IntervalsState): number | null {
+  return s.summaries.length === 0 ? null : s.tally.widthSum / s.summaries.length
+}
+
+export function sameUnitsAsX(config: Config): boolean {
+  return targets[procedureOf(config).target].sameUnitsAsX
+}

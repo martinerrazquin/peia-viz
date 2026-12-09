@@ -2,7 +2,7 @@ import { formatInteger, formatPercent } from '../../core/format/number'
 import './intervals.css'
 
 export interface CoverageReference {
-  /** Cobertura de referencia (p. ej. la exacta de Wald con la Binomial). */
+  /** Nivel exacto: probabilidad de cobertura real (p. ej. la de Wald, con la Binomial). */
   value: number
   label: string
 }
@@ -14,7 +14,9 @@ interface CoverageBarProps {
   total: number
   /** Nivel nominal 1 − α. */
   level: number
-  /** Segunda marca opcional (cobertura exacta cuando no coincide con el nivel). */
+  /** El nivel nominal sólo vale asintóticamente (Wald, Wilson): se aclara en el texto. */
+  asymptotic?: boolean
+  /** Segunda marca opcional: el nivel exacto, cuando no coincide con el nominal (toggle de la vista). */
   reference?: CoverageReference | null
 }
 
@@ -23,7 +25,7 @@ interface CoverageBarProps {
  * que no. Está normalizada desde el inicio (gris con B = 0) y lleva una marca
  * fija en el nivel nominal. El texto da los valores; la barra es redundante.
  */
-export function CoverageBar({ covered, total, level, reference = null }: CoverageBarProps) {
+export function CoverageBar({ covered, total, level, asymptotic = false, reference = null }: CoverageBarProps) {
   const rate = total > 0 ? covered / total : null
   const missed = total - covered
   return (
@@ -37,7 +39,11 @@ export function CoverageBar({ covered, total, level, reference = null }: Coverag
             {formatInteger(total)})
           </>
         )}
-        <span className="coverage-level"> · nivel {formatPercent(level)}</span>
+        <span className="coverage-level">
+          {' '}
+          · nivel {formatPercent(level)}
+          {asymptotic && ' (asintótico)'}
+        </span>
         {reference && (
           <span className="coverage-level">
             {' '}

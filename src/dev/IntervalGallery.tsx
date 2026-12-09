@@ -31,6 +31,7 @@ interface IntervalCase {
   B: number
   domain: Domain
   symbol: string
+  asymptotic?: boolean
   reference?: { value: number; label: string }
 }
 
@@ -43,7 +44,7 @@ const cases: IntervalCase[] = [
   { title: 'Media con t, n = 10, B = 1000 (últimos 100)', procedure: tMeanUnknownSigma, params: PARAMS, n: 10, B: 1000, domain: [-8, 8], symbol: 'μ' },
   { title: 'Media con t, n = 2, B = 100 (t₁ = 12,7: intervalos recortados)', procedure: tMeanUnknownSigma, params: PARAMS, n: 2, B: 100, domain: [-8, 8], symbol: 'μ' },
   { title: 'Varianza con χ², n = 10, B = 300 (eje propio desde 0)', procedure: chiSquareVariance, params: PARAMS, n: 10, B: 300, domain: [0, 20], symbol: 'σ²' },
-  { title: 'Barra con referencia exacta (como tendrá Wald), B = 200', procedure: tMeanUnknownSigma, params: PARAMS, n: 10, B: 200, domain: [-8, 8], symbol: 'μ', reference: { value: 0.912, label: 'cobertura exacta' } },
+  { title: 'Barra con nivel asintótico y nivel exacto (como tendrá Wald), B = 200', procedure: tMeanUnknownSigma, params: PARAMS, n: 10, B: 200, domain: [-8, 8], symbol: 'μ', asymptotic: true, reference: { value: 0.912, label: 'nivel exacto' } },
 ]
 
 function IntervalCaseView({ c, width, seed }: { c: IntervalCase; width: number; seed: number }) {
@@ -94,7 +95,7 @@ function IntervalCaseView({ c, width, seed }: { c: IntervalCase; width: number; 
         height={340}
         emptyMessage="Generá una muestra para ver su intervalo."
       />
-      <CoverageBar covered={tally.covered} total={tally.total} level={level} reference={c.reference} />
+      <CoverageBar covered={tally.covered} total={tally.total} level={level} asymptotic={c.asymptotic} reference={c.reference} />
     </section>
   )
 }

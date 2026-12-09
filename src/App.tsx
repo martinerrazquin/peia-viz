@@ -3,6 +3,7 @@ import { SiteShell } from './components/layout/SiteShell'
 import './components/plots/plots.css'
 import { Home } from './pages/Home'
 import { type Route, routeFor, routeTitle } from './routes'
+import { ConfidenceIntervalsView } from './visualizations/confidence-intervals/View'
 import { SamplingDistributionsView } from './visualizations/sampling-distributions/View'
 
 // Galería de revisión visual: sólo en desarrollo (se elimina del build de producción).
@@ -41,6 +42,8 @@ export function App() {
         </Suspense>
       ) : route === 'sampling-distributions' ? (
         <SamplingDistributionsView />
+      ) : route === 'confidence-intervals' ? (
+        <ConfidenceIntervalsView />
       ) : (
         <Home />
       )}

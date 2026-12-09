@@ -5,7 +5,7 @@ import { sampleIID } from '../sampling/sample'
 import { chiSquareCdf } from '../statistics/chiSquare'
 import { standardNormalUpperQuantile } from '../statistics/normalDistribution'
 import { studentTCdf } from '../statistics/studentT'
-import { findProcedure, proceduresFor } from './catalog'
+import { findProcedure, prepareFor, proceduresFor } from './catalog'
 import { contains, coverageRate, tallyCoverage, width } from './coverage'
 import { CONFIDENCE_LEVELS, DEFAULT_LEVEL_INDEX } from './levels'
 import {
@@ -69,6 +69,8 @@ describe('intervalos con datos fijos', () => {
     expect(interval.upper).toBeCloseTo(stats.mean + margin, 14)
     expect(prepared.critical).toEqual({ kind: 'z', z: standardNormalUpperQuantile(0.025) })
     expect(width(prepared.compute({ mean: 99, variance: 1 }))).toBeCloseTo(2 * margin, 13)
+    expect(prepared.fixedWidth).toBeCloseTo(2 * margin, 13)
+    expect(tMeanUnknownSigma.prepare(PARAMS, n, 0.05).fixedWidth).toBeNull()
   })
 
   it('t: x̄ ± t₉·s/√n con t₉;0,975 = 2,26215716…', () => {
@@ -201,6 +203,7 @@ describe('cobertura Monte Carlo (B = 20.000)', () => {
           alpha,
           n,
           critical: { kind: 'z', z },
+          fixedWidth: null,
           compute: (stats) => {
             const margin = (z * Math.sqrt(stats.variance)) / Math.sqrt(n)
             return { lower: stats.mean - margin, upper: stats.mean + margin }
@@ -213,5 +216,19 @@ describe('cobertura Monte Carlo (B = 20.000)', () => {
     const exact = studentTCdf(1.959963984540054, 2) - studentTCdf(-1.959963984540054, 2)
     expect(Math.abs(observed - exact)).toBeLessThan(4.5 * Math.sqrt((exact * (1 - exact)) / B))
     expect(Math.abs(observed - 0.95)).toBeGreaterThan(10 * tolerance(0.05))
+  })
+})
+
+describe('adaptador genérico', () => {
+  it('prepareFor exige la familia del procedimiento y calcula igual que prepare', () => {
+    const model = { family: 'normal', params: PARAMS } as const
+    const generic = prepareFor(tMeanUnknownSigma, model, 10, 0.05)
+    const stats = tMeanUnknownSigma.summarize([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(generic.compute(stats)).toEqual(tMeanUnknownSigma.prepare(PARAMS, 10, 0.05).compute(stats))
+    expect(tMeanUnknownSigma.estimate(stats)).toBe(5.5)
+    expect(chiSquareVariance.estimate(stats)).toBeCloseTo(55 / 6, 14)
+    expect(() => prepareFor(tMeanUnknownSigma, { family: 'bernoulli', params: { p: 0.3 } }, 10, 0.05)).toThrow(
+      RangeError,
+    )
   })
 })

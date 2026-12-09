@@ -6,7 +6,15 @@ import { makeLayout, PLOT_MARGIN } from '../plots/layout'
 import { Legend } from '../plots/Legend'
 import { TrueValueLine } from '../plots/Markers'
 import { PlotFrame } from '../plots/PlotFrame'
-import { MAX_STACK_ROWS, newestFirst, rowGeometry, segmentGeometry, type StackedInterval } from './stackLayout'
+import {
+  MAX_STACK_ROWS,
+  newestFirst,
+  rowCenter,
+  rowGeometry,
+  segmentGeometry,
+  STACK_ROWS_TOP,
+  type StackedInterval,
+} from './stackLayout'
 import './intervals.css'
 
 interface IntervalStackProps {
@@ -29,8 +37,6 @@ interface IntervalStackProps {
 }
 
 const ARROW = 5
-/** Espacio libre sobre la primera fila para la etiqueta del parámetro verdadero. */
-const ROWS_TOP = 12
 
 /**
  * Pila de intervalos de confianza: uno por fila, el más reciente arriba.
@@ -54,8 +60,8 @@ export function IntervalStack({
   const { x, innerWidth, innerHeight } = layout
   const range = x.range() as [number, number]
   const rows = newestFirst(intervals, maxRows)
-  const geometry = rowGeometry(innerHeight - ROWS_TOP, maxRows)
-  const rowY = (row: number) => ROWS_TOP + row * geometry.pitch
+  const geometry = rowGeometry(innerHeight, maxRows)
+  const rowY = (row: number) => STACK_ROWS_TOP + row * geometry.pitch
   const [hovered, setHovered] = useState<number | null>(null)
 
   const misses = rows.filter((r) => !r.covers).length
@@ -66,7 +72,7 @@ export function IntervalStack({
 
   const onPointerMove = (event: PointerEvent<SVGRectElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    const row = Math.floor((event.clientY - box.top - ROWS_TOP) / geometry.pitch)
+    const row = Math.floor((event.clientY - box.top - STACK_ROWS_TOP) / geometry.pitch)
     setHovered(row >= 0 && row < rows.length ? row : null)
   }
 
@@ -88,7 +94,7 @@ export function IntervalStack({
           {rows.map((interval, row) => {
             const newest = row === 0
             const thickness = newest ? geometry.newestThickness : interval.covers ? geometry.thickness : geometry.thickness * 1.5
-            const cy = rowY(row) + geometry.pitch / 2
+            const cy = rowCenter(row, geometry)
             const segment = segmentGeometry(interval, x, range)
             const tone = interval.covers ? 'covers' : 'misses'
             return (
@@ -113,16 +119,16 @@ export function IntervalStack({
               </g>
             )
           })}
-          {rows[0] && <NewestMarker interval={rows[0]} x={x} range={range} cy={rowY(0) + geometry.pitch / 2} thickness={geometry.newestThickness} />}
+          {rows[0] && <NewestMarker interval={rows[0]} x={x} range={range} cy={rowCenter(0, geometry)} thickness={geometry.newestThickness} />}
           {showParameter && <TrueValueLine x={x} value={parameter} innerHeight={innerHeight} symbol={parameterSymbol} />}
           {rows.length === 0 && (
             <g className="interval-empty">
               {/* Fondo aproximado (≈ 7 px por carácter) para que la línea del parámetro no cruce el texto. */}
               <rect
                 x={innerWidth / 2 - (emptyMessage.length * 7 + 24) / 2}
-                y={innerHeight / 2 - 14}
+                y={innerHeight / 2 - 22}
                 width={emptyMessage.length * 7 + 24}
-                height={24}
+                height={36}
               />
               <text className="plot-empty" x={innerWidth / 2} y={innerHeight / 2} textAnchor="middle">
                 {emptyMessage}

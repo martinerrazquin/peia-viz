@@ -1,0 +1,49 @@
+/* VIS-02: fila del intervalo de la muestra y datos debajo de la barra de cobertura. */
+
+.stage-interval {
+  align-items: center;
+}
+
+.interval-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* La fórmula con números puede ser más ancha que la pantalla: se desplaza sola. */
+.interval-formula {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.interval-width {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.interval-width strong {
+  color: var(--color-text);
+}
+
+.moving-interval {
+  fill: var(--color-observation);
+  stroke: var(--color-bg);
+  stroke-width: 1.5;
+}
+
+/* En pantallas angostas el selector de procedimiento se achica en lugar de desbordar. */
+.interval-controls,
+.interval-controls .select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.interval-controls .select select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}

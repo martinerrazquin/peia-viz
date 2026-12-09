@@ -18,6 +18,14 @@ const entries: Entry[] = [
       'Extraé muestras de una población, calculá un estimador y mirá cómo se acumulan las estimaciones. ' +
       'Compará estimadores y observá qué cambia al variar el tamaño muestral n.',
   },
+  {
+    href: routeHash['confidence-intervals'],
+    title: 'Intervalos de confianza',
+    topic: 'Estimación por intervalos',
+    description:
+      'Calculá un intervalo con cada muestra y mirá qué proporción contiene al parámetro. ' +
+      'Cambiá el nivel de confianza y observá cómo se ensanchan o angostan los mismos intervalos.',
+  },
 ]
 
 export function Home() {

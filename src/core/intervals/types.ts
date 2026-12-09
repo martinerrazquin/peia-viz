@@ -32,6 +32,8 @@ export interface PreparedInterval<S> {
   readonly alpha: number
   readonly n: number
   readonly critical: CriticalValues
+  /** Ancho común a todas las muestras (z con σ conocida); null si depende de la muestra. */
+  readonly fixedWidth: number | null
   /** Intervalo a partir de los estadísticos suficientes de una muestra. */
   compute(stats: S): Interval
 }
@@ -47,9 +49,16 @@ export interface IntervalProcedure<F extends Family, S> {
   readonly minN: number
   /**
    * La cobertura es exactamente 1 − α bajo el modelo (z, t y χ² con población
-   * normal). Si es false, la cobertura real depende de los parámetros.
+   * normal). Si es false, el nivel es asintótico (TCL): la vista lo aclara y
+   * ofrece el toggle «Mostrar nivel exacto».
    */
   readonly exactCoverage: boolean
+  /** Estadísticos suficientes de una muestra (lo único que se guarda por réplica). */
+  summarize(sample: readonly number[]): S
+  /** Estimación puntual de la réplica (x̄, s², p̂), para marcarla y mostrarla. */
+  estimate(stats: S): number
+  /** Símbolo de la estimación en texto plano (x̄, s², p̂). */
+  readonly estimateSymbol: string
   prepare(params: FamilyParams[F], n: number, alpha: number): PreparedInterval<S>
 }
 

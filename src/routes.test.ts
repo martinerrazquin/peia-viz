@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { routeFor, routeHash } from './routes'
 
 describe('rutas', () => {
-  it('resuelve VIS-01 y manda lo desconocido al inicio', () => {
+  it('resuelve VIS-01 y VIS-02 y manda lo desconocido al inicio', () => {
     expect(routeFor(routeHash['sampling-distributions'])).toBe('sampling-distributions')
+    expect(routeFor(routeHash['confidence-intervals'])).toBe('confidence-intervals')
     expect(routeFor('')).toBe('home')
     expect(routeFor('#/')).toBe('home')
     expect(routeFor('#/otra-cosa')).toBe('home')

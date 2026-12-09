@@ -15,6 +15,14 @@ export interface StackedInterval extends Interval {
   readonly covers: boolean
 }
 
+/** Espacio libre sobre la primera fila para la etiqueta del parámetro verdadero. */
+export const STACK_ROWS_TOP = 12
+
+/** Centro vertical de una fila, medido desde el borde superior del área útil del gráfico. */
+export function rowCenter(row: number, geometry: RowGeometry): number {
+  return STACK_ROWS_TOP + (row + 0.5) * geometry.pitch
+}
+
 export interface RowGeometry {
   /** Alto reservado por fila. Fijo: la pila no se reescala mientras crece B. */
   pitch: number
@@ -24,8 +32,9 @@ export interface RowGeometry {
   newestThickness: number
 }
 
+/** Geometría de las filas para el alto útil del gráfico (descontado el espacio superior). */
 export function rowGeometry(innerHeight: number, maxRows: number): RowGeometry {
-  const pitch = innerHeight / maxRows
+  const pitch = (innerHeight - STACK_ROWS_TOP) / maxRows
   const thickness = clamp(pitch * 0.62, 1, 4)
   return { pitch, thickness, newestThickness: clamp(thickness * 2, 3, 6) }
 }

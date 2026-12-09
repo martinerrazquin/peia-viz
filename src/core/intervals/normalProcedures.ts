@@ -39,6 +39,9 @@ export const zMeanKnownSigma: NormalProcedure = {
   label: 'Media μ con σ conocida (z)',
   minN: 1,
   exactCoverage: true,
+  summarize: summarizeNormal,
+  estimate: (stats) => stats.mean,
+  estimateSymbol: 'x̄',
   prepare(params, n, alpha) {
     requirePreparation(zMeanKnownSigma, n, alpha)
     const z = standardNormalUpperQuantile(alpha / 2)
@@ -47,6 +50,7 @@ export const zMeanKnownSigma: NormalProcedure = {
       alpha,
       n,
       critical: { kind: 'z', z },
+      fixedWidth: 2 * margin,
       compute: (stats) => ({ lower: stats.mean - margin, upper: stats.mean + margin }),
     }
   },
@@ -60,6 +64,9 @@ export const tMeanUnknownSigma: NormalProcedure = {
   label: 'Media μ con σ desconocida (t)',
   minN: 2,
   exactCoverage: true,
+  summarize: summarizeNormal,
+  estimate: (stats) => stats.mean,
+  estimateSymbol: 'x̄',
   prepare(_params, n, alpha) {
     requirePreparation(tMeanUnknownSigma, n, alpha)
     const df = n - 1
@@ -69,6 +76,7 @@ export const tMeanUnknownSigma: NormalProcedure = {
       alpha,
       n,
       critical: { kind: 't', t, df },
+      fixedWidth: null,
       compute: (stats) => {
         const margin = factor * Math.sqrt(stats.variance)
         return { lower: stats.mean - margin, upper: stats.mean + margin }
@@ -85,6 +93,9 @@ export const chiSquareVariance: NormalProcedure = {
   label: 'Varianza σ² (χ²)',
   minN: 2,
   exactCoverage: true,
+  summarize: summarizeNormal,
+  estimate: (stats) => stats.variance,
+  estimateSymbol: 's²',
   prepare(_params, n, alpha) {
     requirePreparation(chiSquareVariance, n, alpha)
     const df = n - 1
@@ -94,6 +105,7 @@ export const chiSquareVariance: NormalProcedure = {
       alpha,
       n,
       critical: { kind: 'chi2', lower, upper, df },
+      fixedWidth: null,
       compute: (stats) => {
         const sumOfSquares = df * stats.variance
         return { lower: sumOfSquares / upper, upper: sumOfSquares / lower }
