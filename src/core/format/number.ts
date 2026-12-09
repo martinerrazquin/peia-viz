@@ -13,6 +13,11 @@ const SCIENTIFIC_ABOVE = 1e9
 
 const formatterCache = new Map<string, Intl.NumberFormat>()
 
+/** Signo menos tipográfico (U+2212) en lugar del guion. */
+function typographicMinus(s: string): string {
+  return s.replace(/^-/, '−')
+}
+
 function formatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const key = JSON.stringify(options)
   let f = formatterCache.get(key)
@@ -90,9 +95,9 @@ export function formatNumber(x: number, options: FormatOptions = {}): string {
   if (x === 0) return '0'
   if (needsScientific(x)) {
     const { mantissa, exponent } = scientificParts(x, significant)
-    return `${mantissa} × 10${superscript(exponent)}`
+    return typographicMinus(`${mantissa} × 10${superscript(exponent)}`)
   }
-  return formatter({ maximumFractionDigits: fractionDigitsFor(x, significant) }).format(x)
+  return typographicMinus(formatter({ maximumFractionDigits: fractionDigitsFor(x, significant) }).format(x))
 }
 
 /** Entero con separador de miles (p. ej. contador de muestras). */
@@ -113,7 +118,8 @@ export function texNumber(x: number, options: FormatOptions = {}): string {
     const { mantissa, exponent } = scientificParts(x, significant)
     return `${escapeTexNumber(mantissa)} \\times 10^{${exponent}}`
   }
-  return escapeTexNumber(formatNumber(x, options))
+  // En TeX el signo menos lo compone KaTeX a partir de «-».
+  return escapeTexNumber(formatNumber(x, options).replace('−', '-'))
 }
 
 function escapeTexNumber(s: string): string {

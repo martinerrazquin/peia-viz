@@ -5,7 +5,7 @@ describe('formatNumber', () => {
   it('usa coma decimal', () => {
     expect(formatNumber(0.8)).toBe('0,8')
     expect(formatNumber(2.96)).toBe('2,96')
-    expect(formatNumber(-1.25)).toBe('-1,25')
+    expect(formatNumber(-1.25)).toBe('−1,25')
   })
 
   it('limita cifras significativas sin redondear la parte entera', () => {
@@ -42,5 +42,13 @@ describe('texNumber', () => {
     expect(texNumber(0.8)).toBe('0{,}8')
     expect(texNumber(12345.6)).toBe('12{.}346')
     expect(texNumber(1.5e-6)).toBe('1{,}5 \\times 10^{-6}')
+  })
+})
+
+describe('signo menos', () => {
+  it('usa U+2212 en texto y «-» en TeX', () => {
+    expect(formatNumber(-0.1853)).toBe('−0,1853')
+    expect(texNumber(-0.1853)).toBe('-0{,}1853')
+    expect(formatNumber(-2.5e-6)).toBe('−2,5 × 10⁻⁶')
   })
 })

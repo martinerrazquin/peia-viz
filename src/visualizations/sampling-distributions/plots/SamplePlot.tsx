@@ -3,9 +3,10 @@ import { makeLayout } from '../../../components/plots/layout'
 import { OverflowMarker } from '../../../components/plots/Markers'
 import { PlotFrame } from '../../../components/plots/PlotFrame'
 import { SampleDots } from '../../../components/plots/SampleDots'
-import { formatInteger } from '../../../core/format/number'
+import { formatInteger, formatNumber } from '../../../core/format/number'
 import type { Domain } from '../../../core/plotting/domains'
 import { overflowOf } from '../../../core/plotting/overflow'
+import { sampleLayoutFor } from './geometry'
 
 interface SamplePlotProps {
   domain: Domain
@@ -13,23 +14,42 @@ interface SamplePlotProps {
   discrete: boolean
   width: number
   height: number
+  /** Estimación marcada sobre el eje de la muestra (sólo si tiene las mismas unidades que X). */
+  estimateMarker?: { value: number; label: string } | null
+  /** Mensaje cuando no hay muestra. */
+  emptyMessage?: string
 }
 
 /** Muestra actual: n puntos sobre el mismo eje x que la población. */
-export function SamplePlot({ domain, observations, discrete, width, height }: SamplePlotProps) {
+export function SamplePlot({ domain, observations, discrete, width, height, estimateMarker, emptyMessage }: SamplePlotProps) {
   const layout = makeLayout(width, height, domain)
-  const inside = observations.filter((v) => v >= domain[0] && v <= domain[1])
+  const { x, innerWidth, innerHeight } = layout
+  const dots = sampleLayoutFor(domain, observations, discrete, width, height)
   const overflow = overflowOf(observations, domain)
   const description =
     observations.length === 0
       ? 'Todavía no hay muestra.'
       : `Muestra de ${formatInteger(observations.length)} observaciones.`
+  const markerX = estimateMarker ? x(estimateMarker.value) : null
   return (
     <PlotFrame width={width} height={height} title="Muestra actual" description={description}>
-      <XAxis x={layout.x} innerHeight={layout.innerHeight} label="x" />
-      <SampleDots x={layout.x} observations={inside} innerHeight={layout.innerHeight} discrete={discrete} />
-      <OverflowMarker side="left" count={overflow.below} limit={domain[0]} innerWidth={layout.innerWidth} innerHeight={layout.innerHeight} noun="obs." />
-      <OverflowMarker side="right" count={overflow.above} limit={domain[1]} innerWidth={layout.innerWidth} innerHeight={layout.innerHeight} noun="obs." />
+      <XAxis x={x} innerHeight={innerHeight} label="x" />
+      {observations.length === 0 && emptyMessage && (
+        <text className="plot-empty" x={innerWidth / 2} y={innerHeight / 2} textAnchor="middle">
+          {emptyMessage}
+        </text>
+      )}
+      <SampleDots layout={dots} />
+      {estimateMarker && markerX !== null && markerX >= 0 && markerX <= innerWidth && (
+        <g className="sample-estimate" aria-hidden="true">
+          <line className="sample-estimate-line" x1={markerX} x2={markerX} y1={4} y2={innerHeight} />
+          <text className="sample-estimate-label" x={markerX + 5} y={12}>
+            {`${estimateMarker.label} = ${formatNumber(estimateMarker.value)}`}
+          </text>
+        </g>
+      )}
+      <OverflowMarker side="left" count={overflow.below} limit={domain[0]} innerWidth={innerWidth} innerHeight={innerHeight} noun="obs." />
+      <OverflowMarker side="right" count={overflow.above} limit={domain[1]} innerWidth={innerWidth} innerHeight={innerHeight} noun="obs." />
     </PlotFrame>
   )
 }

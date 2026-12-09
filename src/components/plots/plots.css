@@ -226,3 +226,24 @@
 .stems-reference .stem-marker {
   fill: var(--color-reference);
 }
+
+/* Estimación marcada sobre la muestra (mismas unidades que X) */
+.sample-estimate-line {
+  stroke: var(--color-observation);
+  stroke-width: 2;
+}
+
+.sample-estimate-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--color-text);
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.plot-empty {
+  font-size: var(--font-size-sm);
+  fill: var(--color-text-secondary);
+}

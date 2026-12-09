@@ -1,20 +1,303 @@
-import { Math } from '../../components/math/Math'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Checkbox } from '../../components/controls/Checkbox'
+import { PlaybackControls } from '../../components/controls/PlaybackControls'
+import { RangeSlider } from '../../components/controls/RangeSlider'
+import { StepSlider } from '../../components/controls/StepSlider'
+import '../../components/controls/controls.css'
+import { Math as TeX } from '../../components/math/Math'
+import { usePlotWidth } from '../../components/plots/usePlotWidth'
+import { distributions, withModel } from '../../core/distributions/registry'
+import { targets, trueValue } from '../../core/estimators/catalog'
+import { spreadHint } from '../../core/estimators/spread'
+import { formatInteger, formatNumber, texNumber } from '../../core/format/number'
+import { estimatorDomain } from '../../core/plotting/domains'
+import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
+import { AGGREGATE_THRESHOLD, MAX_ESTIMATES, sampleSizesFor, SPEEDS, type Speed } from './config'
+import { populationGeometry } from './plots/geometry'
+import { PopulationPlot } from './plots/PopulationPlot'
+import { SamplePlot } from './plots/SamplePlot'
+import { SamplingDistributionPlot } from './plots/SamplingDistributionPlot'
+import {
+  displayedEstimate,
+  displayedSample,
+  estimatorOf,
+  hasApproximationToggle,
+  isRunning,
+  references,
+} from './state'
+import { useSamplingController } from './useSamplingController'
 import './sampling-distributions.css'
 
-/**
- * VIS-01 · Distribuciones muestrales.
- * Etapa 0: sólo encabezado. Los gráficos y controles llegan en etapas posteriores.
- */
+const POPULATION_HEIGHT = 150
+const SAMPLE_HEIGHT = 92
+const DISTRIBUTION_HEIGHT = 210
+
+/** Símbolo del estimador para marcarlo sobre la muestra (sólo mismas unidades que X). */
+function sampleMarkerLabel(estimatorId: string): string {
+  switch (estimatorId) {
+    case 'mean':
+      return 'x̄'
+    case 'median':
+      return 'Med'
+    case 'max':
+      return 'máx'
+    default:
+      return 'θ̂'
+  }
+}
+
+/** VIS-01 · Distribuciones muestrales. */
 export function SamplingDistributionsView() {
+  const { controller, state } = useSamplingController()
+  const { ref: columnRef, width } = usePlotWidth<HTMLDivElement>()
+  const populationRef = useRef<HTMLDivElement>(null)
+  const sampleRef = useRef<HTMLDivElement>(null)
+  const distributionRef = useRef<HTMLDivElement>(null)
+  const formulaRef = useRef<HTMLSpanElement>(null)
+  const [geometry, setGeometry] = useState<OverlayGeometry | null>(null)
+
+  const { config } = state
+  const def = distributions[config.model.family]
+  const estimator = estimatorOf(config)
+  const target = targets[estimator.target]
+  const refs = useMemo(() => references(state), [state.config]) // eslint-disable-line react-hooks/exhaustive-deps
+  const popGeometry = useMemo(() => populationGeometry(config.model, state.axes.population), [config.model, state.axes.population])
+  const estDomain = estimatorDomain(state.axes)
+  const sample = displayedSample(state)
+  const estimate = displayedEstimate(state)
+  const B = state.estimates.length
+  const running = isRunning(state)
+  const phase = state.pending?.phase ?? null
+
+  // Posiciones de los gráficos dentro de la columna, para la capa de animación.
+  useLayoutEffect(() => {
+    const column = columnRef.current
+    const pop = populationRef.current
+    const smp = sampleRef.current
+    const dist = distributionRef.current
+    const formula = formulaRef.current
+    if (!column || !pop || !smp || !dist || !formula) return
+    const top = column.getBoundingClientRect().top
+    const f = formula.getBoundingClientRect()
+    const next: OverlayGeometry = {
+      width,
+      populationTop: pop.getBoundingClientRect().top - top,
+      sampleTop: smp.getBoundingClientRect().top - top,
+      distributionTop: dist.getBoundingClientRect().top - top,
+      formulaY: f.top - top + f.height / 2,
+      populationHeight: POPULATION_HEIGHT,
+      sampleHeight: SAMPLE_HEIGHT,
+      distributionHeight: DISTRIBUTION_HEIGHT,
+    }
+    setGeometry((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+  }, [width, state, columnRef])
+
+  // Anuncio para lectores de pantalla sólo al detenerse (vacío durante Play: sin anuncios continuos).
+  const lastEstimate = state.lastCompleted?.estimate
+  const announcement =
+    running || B === 0
+      ? ''
+      : `Muestras generadas: ${formatInteger(B)}.${lastEstimate !== undefined ? ` Última estimación: ${formatNumber(lastEstimate)}.` : ''}`
+
+  const formulaTex = `${estimator.formulaTex} = ${estimate ? texNumber(estimate.value) : '\\text{—}'}`
+  const markEstimateOnSample = target.sameUnitsAsX && estimate !== null && sample.length > 0
+  const exact = refs.exact
+  const approx = refs.approximation
+  const showApproxToggle = hasApproximationToggle(state)
+
   return (
     <article className="vis" aria-labelledby="vis01-title">
       <header className="vis-header">
         <h1 id="vis01-title">Distribuciones muestrales</h1>
         <p className="vis-subtitle">Observá cómo distintas muestras producen distintas estimaciones.</p>
       </header>
-      <p className="vis-placeholder">
-        En construcción. Población de ejemplo: <Math tex="X \sim \mathcal{N}(\mu, \sigma^2)" />
+
+      <div className="vis-column" ref={columnRef}>
+        {/* 1 · Población */}
+        <section className="stage" aria-labelledby="stage-population">
+          <div className="stage-head">
+            <h2 id="stage-population">Población</h2>
+            <span className="stage-formula">
+              <TeX tex={withModel(config.model, (d, p) => d.texWithValues(p))} />
+            </span>
+            <div className="stage-controls">
+              <span className="stage-family">
+                Distribución: <strong>{def.name}</strong>
+              </span>
+              {withModel(config.model, (d, params) =>
+                d.parameters.map((p) => (
+                  <RangeSlider
+                    key={p.id}
+                    id={`param-${p.id}`}
+                    symbolTex={p.symbolTex}
+                    label={p.label}
+                    value={params[p.id] as number}
+                    min={p.min}
+                    max={p.max}
+                    step={p.step}
+                    format={(v) => formatNumber(v)}
+                    onChange={(v) => controller.setParam(p.id, v)}
+                  />
+                )),
+              )}
+            </div>
+          </div>
+          <div ref={populationRef}>
+            <PopulationPlot model={config.model} domain={state.axes.population} width={width} height={POPULATION_HEIGHT} />
+          </div>
+        </section>
+
+        {/* 2 · Muestra */}
+        <section className="stage" aria-labelledby="stage-sample">
+          <div className="stage-head">
+            <h2 id="stage-sample">Muestra actual</h2>
+            <div className="stage-controls">
+              <StepSlider
+                id="sample-size"
+                symbolTex="n"
+                label="Tamaño muestral n"
+                values={sampleSizesFor(estimator.minN)}
+                value={config.n}
+                format={(v) => formatInteger(v)}
+                onChange={controller.setN}
+              />
+              {state.sampleSizeNotice && <span className="control-hint">{state.sampleSizeNotice}</span>}
+            </div>
+          </div>
+          <div ref={sampleRef}>
+            <SamplePlot
+              domain={state.axes.population}
+              observations={sample}
+              discrete={def.measure === 'pmf'}
+              width={width}
+              height={SAMPLE_HEIGHT}
+              estimateMarker={markEstimateOnSample ? { value: estimate.value, label: sampleMarkerLabel(estimator.id) } : null}
+              emptyMessage={B === 0 && !state.pending ? 'Generá una muestra para comenzar' : undefined}
+            />
+          </div>
+        </section>
+
+        {/* 3 · Estimador */}
+        <section className="stage stage-estimator" aria-label="Estimador">
+          <span className="estimator-name">
+            Estimador: <strong>{estimator.label}</strong>
+          </span>
+          <span
+            ref={formulaRef}
+            className={`estimator-formula${phase === 'computing' ? ' is-computing' : ''}${estimate?.provisional ? ' is-provisional' : ''}`}
+          >
+            <TeX tex={formulaTex} />
+          </span>
+        </section>
+
+        {/* 4 · Distribución muestral */}
+        <section className="stage" aria-labelledby="stage-distribution">
+          <div className="stage-head">
+            <h2 id="stage-distribution">Distribución muestral</h2>
+            <span className="counter tabular">
+              Muestras generadas: <strong>{formatInteger(B)}</strong>
+            </span>
+          </div>
+          <div ref={distributionRef}>
+            <SamplingDistributionPlot
+              domain={estDomain}
+              estimates={state.estimates}
+              lattice={estimator.lattice ? { keys: state.keys, n: config.n } : null}
+              spread={spreadHint(config.model, estimator, config.n)}
+              reference={state.showTheory ? exact : null}
+              approximation={state.showApproximation ? approx : null}
+              trueValue={trueValue(config.model, estimator.target)}
+              targetSymbol={target.symbolText}
+              width={width}
+              height={DISTRIBUTION_HEIGHT}
+              aggregateThreshold={AGGREGATE_THRESHOLD}
+            />
+          </div>
+          <div className="theory-row">
+            {exact && (
+              <Checkbox id="show-theory" checked={state.showTheory} onChange={controller.setShowTheory}>
+                Mostrar distribución teórica
+              </Checkbox>
+            )}
+            {exact && state.showTheory && (
+              <span className="theory-formula">
+                <TeX tex={exact.tex} /> <span className="badge">exacta</span>
+              </span>
+            )}
+            {showApproxToggle && (
+              <Checkbox
+                id="show-approximation"
+                checked={state.showApproximation}
+                onChange={controller.setShowApproximation}
+                disabled={!approx}
+                disabledReason="Con p = 0 o p = 1 la varianza es 0: no hay aproximación normal."
+              >
+                Aproximación normal (TCL)
+              </Checkbox>
+            )}
+            {approx && state.showApproximation && (
+              <span className="theory-formula">
+                <TeX tex={approx.tex} /> <span className="badge">aproximada</span>
+              </span>
+            )}
+          </div>
+        </section>
+
+        <AnimationOverlay
+          controller={controller}
+          pending={state.pending}
+          geometry={geometry}
+          populationDomain={state.axes.population}
+          estimatorDomain={estDomain}
+          population={popGeometry}
+          discrete={def.measure === 'pmf'}
+          sameUnits={target.sameUnitsAsX}
+          reducedMotion={state.reducedMotion}
+        />
+      </div>
+
+      <div className="playback-bar">
+        <PlaybackControls
+          running={running}
+          paused={state.paused}
+          canPlay={!state.limitReached}
+          canStep={!state.limitReached && !running}
+          stepLabel="Una muestra"
+          onTogglePlay={controller.togglePlay}
+          onStep={controller.step}
+          onReset={controller.reset}
+          speeds={SPEEDS}
+          speed={state.speed}
+          onSpeed={(s) => controller.setSpeed(s as Speed)}
+          formatSpeed={(s) => `${formatNumber(s)}×`}
+          status={
+            state.limitReached
+              ? `Se alcanzó el límite de ${formatInteger(MAX_ESTIMATES)} estimaciones. Reiniciá para continuar.`
+              : undefined
+          }
+        />
+      </div>
+      <p className="visually-hidden" aria-live="polite">
+        {announcement}
       </p>
+
+      <details className="explanation">
+        <summary>¿Qué estoy observando?</summary>
+        <div className="explanation-body">
+          <p>
+            En cada repetición se extraen n observaciones independientes de la población y se aplica el estimador
+            seleccionado. El resultado es una estimación. Cada punto del gráfico inferior representa una muestra
+            completa, no una observación individual. Si repetís muchas veces el procedimiento con la misma
+            configuración, las estimaciones se acumulan y aproximan la distribución muestral del estimador. Cambiar n
+            modifica la distribución que estamos aproximando; generar más muestras sólo permite verla con mayor
+            detalle.
+          </p>
+          <p>
+            La curva teórica es una referencia calculada bajo el modelo seleccionado; no se obtiene de la muestra
+            actual. La línea vertical representa el parámetro verdadero, conocido en la simulación.
+          </p>
+        </div>
+      </details>
     </article>
   )
 }

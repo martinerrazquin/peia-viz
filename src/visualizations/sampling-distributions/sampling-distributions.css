@@ -1,5 +1,5 @@
 .vis-header {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .vis-header h1 {
@@ -11,6 +11,187 @@
   color: var(--color-text-secondary);
 }
 
-.vis-placeholder {
+/* Columna de gráficos alineados; la capa de animación se superpone a ella. */
+.vis-column {
+  position: relative;
+}
+
+.stage + .stage {
+  margin-top: var(--space-2);
+}
+
+.stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-height: 36px;
+}
+
+.stage-head h2 {
+  font-size: var(--font-size-md);
+}
+
+.stage-formula {
   color: var(--color-text-secondary);
+}
+
+.stage-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin-left: auto;
+}
+
+.stage-family {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.stage-family strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.counter {
+  margin-left: auto;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.counter strong {
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+}
+
+/* Estimador: fórmula → valor realizado */
+.stage-estimator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.estimator-name {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.estimator-name strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.estimator-formula {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background-color 200ms ease;
+}
+
+.estimator-formula.is-computing {
+  background: #fdecd9; /* tinte suave del color de observación */
+}
+
+.theory-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.theory-formula {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.badge {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+/* Barra de ejecución: accesible mientras se mira el gráfico de salida. */
+.playback-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-grid);
+  background: var(--color-bg);
+}
+
+/* Capa de animación */
+.animation-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.particle {
+  fill: var(--color-observation);
+}
+
+.moving-estimate {
+  fill: var(--color-observation);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+
+.overlay-note {
+  font-size: 12px;
+  fill: var(--color-text-secondary);
+}
+
+.explanation {
+  margin-top: var(--space-4);
+  max-width: 75ch;
+}
+
+.explanation summary {
+  cursor: pointer;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.explanation-body {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.explanation-body p + p {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  /* En móvil la barra ocupa varias filas: no se fija para no tapar los gráficos. */
+  .playback-bar {
+    position: static;
+  }
+
+  .stage-controls {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .range-slider input[type='range'] {
+    flex: 1;
+    width: auto;
+  }
+
+  .range-slider {
+    width: 100%;
+  }
 }
