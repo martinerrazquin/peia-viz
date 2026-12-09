@@ -19,7 +19,7 @@ export function MassStems({ x, y, masses, variant, headRadius = 4, thin = false,
     return (
       <g className={`stems stems-${variant} stems-markers`} aria-hidden="true">
         {masses.map((m) => (
-          <circle key={m.x} className="stem-marker" cx={x(m.x)} cy={y(m.probability)} r={1.1} />
+          <circle key={m.x} className="stem-marker" cx={x(m.x)} cy={y(m.probability)} r={1.6} />
         ))}
       </g>
     )

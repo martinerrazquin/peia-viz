@@ -39,7 +39,7 @@ export function SamplePlot({ domain, observations, discrete, width, height, esti
           {emptyMessage}
         </text>
       )}
-      <SampleDots layout={dots} />
+      <SampleDots layout={dots} innerWidth={innerWidth} />
       {estimateMarker && markerX !== null && markerX >= 0 && markerX <= innerWidth && (
         <g className="sample-estimate" aria-hidden="true">
           <line className="sample-estimate-line" x1={markerX} x2={markerX} y1={4} y2={innerHeight} />

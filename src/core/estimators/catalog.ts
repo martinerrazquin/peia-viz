@@ -48,6 +48,8 @@ export interface EstimatorDefinition {
   target: TargetId
   /** Fórmula de la estimación con datos observados (minúsculas), sin el valor. */
   formulaTex: string
+  /** Símbolo de la estimación en texto plano (marcas y etiquetas SVG). */
+  symbolText: string
   /** Estimador como variable aleatoria (mayúsculas), para referencias teóricas. */
   randomVariableTex: string
   minN: number
@@ -73,6 +75,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Media muestral (MV)',
     target: 'mu',
     formulaTex: `\\bar{x} = \\frac{1}{n} ${SUM_X}`,
+    symbolText: 'x̄',
     randomVariableTex: '\\bar{X}',
     minN: 1,
     estimate: mean,
@@ -83,6 +86,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Mediana muestral',
     target: 'mu',
     formulaTex: '\\operatorname{Med}(x_1, \\ldots, x_n)',
+    symbolText: 'Med',
     randomVariableTex: '\\operatorname{Med}(X_1, \\ldots, X_n)',
     minN: 1,
     estimate: median,
@@ -93,6 +97,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Varianza corregida',
     target: 'sigma2',
     formulaTex: `s^2 = \\frac{1}{n-1} ${SUM_SQ}`,
+    symbolText: 's²',
     randomVariableTex: 'S^2',
     minN: 2,
     estimate: varianceCorrected,
@@ -103,6 +108,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Varianza (MV)',
     target: 'sigma2',
     formulaTex: `\\hat{\\sigma}^2 = \\frac{1}{n} ${SUM_SQ}`,
+    symbolText: 'σ̂²',
     randomVariableTex: '\\hat{\\sigma}^2',
     minN: 2,
     estimate: varianceMle,
@@ -113,6 +119,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Proporción muestral (MV)',
     target: 'p',
     formulaTex: `\\hat{p} = \\frac{1}{n} ${SUM_X}`,
+    symbolText: 'p̂',
     randomVariableTex: '\\hat{p}',
     minN: 1,
     estimate: mean,
@@ -127,6 +134,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Máximo muestral (MV)',
     target: 'theta',
     formulaTex: `\\hat{\\theta} = ${MAX_X}`,
+    symbolText: 'θ̂',
     randomVariableTex: 'M',
     minN: 1,
     estimate: maximum,
@@ -137,6 +145,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Máximo corregido',
     target: 'theta',
     formulaTex: `\\hat{\\theta} = \\frac{n+1}{n} ${MAX_X}`,
+    symbolText: 'θ̂',
     randomVariableTex: 'T',
     minN: 1,
     estimate: maximumCorrected,
@@ -147,6 +156,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Dos veces la media',
     target: 'theta',
     formulaTex: '\\hat{\\theta} = 2\\bar{x}',
+    symbolText: 'θ̂',
     randomVariableTex: '2\\bar{X}',
     minN: 1,
     estimate: twiceMean,
@@ -157,6 +167,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Inversa de la media (MV)',
     target: 'lambda',
     formulaTex: `\\hat{\\lambda} = \\frac{1}{\\bar{x}} = \\frac{n}{${SUM_X}}`,
+    symbolText: 'λ̂',
     randomVariableTex: '\\hat{\\lambda}',
     minN: 1,
     estimate: reciprocalMean,
@@ -167,6 +178,7 @@ export const estimatorCatalog: readonly EstimatorDefinition[] = [
     label: 'Inversa de la media corregida',
     target: 'lambda',
     formulaTex: `\\tilde{\\lambda} = \\frac{n-1}{${SUM_X}}`,
+    symbolText: 'λ̃',
     randomVariableTex: '\\tilde{\\lambda}',
     minN: 2,
     estimate: reciprocalMeanCorrected,

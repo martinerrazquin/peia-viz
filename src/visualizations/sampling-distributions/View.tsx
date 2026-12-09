@@ -1,13 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Checkbox } from '../../components/controls/Checkbox'
+import { Select, type SelectOption } from '../../components/controls/Select'
 import { PlaybackControls } from '../../components/controls/PlaybackControls'
 import { RangeSlider } from '../../components/controls/RangeSlider'
 import { StepSlider } from '../../components/controls/StepSlider'
 import '../../components/controls/controls.css'
 import { Math as TeX } from '../../components/math/Math'
 import { usePlotWidth } from '../../components/plots/usePlotWidth'
-import { distributions, withModel } from '../../core/distributions/registry'
-import { targets, trueValue } from '../../core/estimators/catalog'
+import { distributions, type Family, familyOrder, withModel } from '../../core/distributions/registry'
+import { estimatorsFor, targets, trueValue } from '../../core/estimators/catalog'
 import { spreadHint } from '../../core/estimators/spread'
 import { formatInteger, formatNumber, texNumber } from '../../core/format/number'
 import { estimatorDomain } from '../../core/plotting/domains'
@@ -25,26 +26,15 @@ import {
   isRunning,
   references,
 } from './state'
+import { estimatorNote } from './texts'
 import { useSamplingController } from './useSamplingController'
 import './sampling-distributions.css'
+
+const familyOptions: SelectOption[] = familyOrder.map((f) => ({ value: f, label: distributions[f].name }))
 
 const POPULATION_HEIGHT = 150
 const SAMPLE_HEIGHT = 92
 const DISTRIBUTION_HEIGHT = 210
-
-/** Símbolo del estimador para marcarlo sobre la muestra (sólo mismas unidades que X). */
-function sampleMarkerLabel(estimatorId: string): string {
-  switch (estimatorId) {
-    case 'mean':
-      return 'x̄'
-    case 'median':
-      return 'Med'
-    case 'max':
-      return 'máx'
-    default:
-      return 'θ̂'
-  }
-}
 
 /** VIS-01 · Distribuciones muestrales. */
 export function SamplingDistributionsView() {
@@ -104,6 +94,12 @@ export function SamplingDistributionsView() {
   const exact = refs.exact
   const approx = refs.approximation
   const showApproxToggle = hasApproximationToggle(state)
+  const estimatorOptions: SelectOption[] = estimatorsFor(config.model.family).map((e) => ({
+    value: e.id,
+    label: e.label,
+    group: targets[e.target].groupLabel,
+  }))
+  const note = estimatorNote(config.model.family, config.estimatorId)
 
   return (
     <article className="vis" aria-labelledby="vis01-title">
@@ -121,9 +117,13 @@ export function SamplingDistributionsView() {
               <TeX tex={withModel(config.model, (d, p) => d.texWithValues(p))} />
             </span>
             <div className="stage-controls">
-              <span className="stage-family">
-                Distribución: <strong>{def.name}</strong>
-              </span>
+              <Select
+                id="family"
+                label="Distribución"
+                value={config.model.family}
+                options={familyOptions}
+                onChange={(f) => controller.setFamily(f as Family)}
+              />
               {withModel(config.model, (d, params) =>
                 d.parameters.map((p) => (
                   <RangeSlider
@@ -171,7 +171,7 @@ export function SamplingDistributionsView() {
               discrete={def.measure === 'pmf'}
               width={width}
               height={SAMPLE_HEIGHT}
-              estimateMarker={markEstimateOnSample ? { value: estimate.value, label: sampleMarkerLabel(estimator.id) } : null}
+              estimateMarker={markEstimateOnSample ? { value: estimate.value, label: estimator.symbolText } : null}
               emptyMessage={B === 0 && !state.pending ? 'Generá una muestra para comenzar' : undefined}
             />
           </div>
@@ -185,9 +185,13 @@ export function SamplingDistributionsView() {
 
         {/* 3 · Estimador */}
         <section className="stage stage-estimator" aria-label="Estimador">
-          <span className="estimator-name">
-            Estimador: <strong>{estimator.label}</strong>
-          </span>
+          <Select
+            id="estimator"
+            label="Estimador"
+            value={config.estimatorId}
+            options={estimatorOptions}
+            onChange={controller.setEstimator}
+          />
           <span
             ref={formulaRef}
             className={`estimator-formula${phase === 'computing' ? ' is-computing' : ''}${estimate?.provisional ? ' is-provisional' : ''}`}
@@ -302,6 +306,7 @@ export function SamplingDistributionsView() {
             La curva teórica es una referencia calculada bajo el modelo seleccionado; no se obtiene de la muestra
             actual. La línea vertical representa el parámetro verdadero, conocido en la simulación.
           </p>
+          {note && <p>{note}</p>}
         </div>
       </details>
     </article>

@@ -98,18 +98,23 @@ export function SamplingDistributionPlot({
 
   const columnPx = marks.kind === 'dots' ? marks.columnWidth * pxPerUnit : 0
   const latticePx = lattice ? pxPerUnit / lattice.n : Infinity
+  // Retícula densa (n grande): las columnas k/n quedan a menos de MIN_BIN_PX y el
+  // ancho de columna ya no limita el punto; se toleran solapes horizontales
+  // para que cada estimación siga siendo visible en su k/n exacto.
+  const denseLattice = lattice !== null && columnPx < MIN_BIN_PX
+  const widthLimit = denseLattice ? MAX_DOT : columnPx - 1
   let dotDiameter = 0
   let dotY: (level: number) => number = () => 0
   if (marks.kind === 'dots') {
     if (marks.quantitative) {
       const unitPx = y(0) - y(marks.unit)
-      dotDiameter = Math.min(MAX_DOT, columnPx - 1, unitPx)
+      dotDiameter = Math.min(MAX_DOT, widthLimit, unitPx)
       dotY = (level) => y((level + 0.5) * marks.unit)
     } else {
-      dotDiameter = Math.min(MAX_DOT, columnPx - 1, (innerHeight - 4) / Math.max(1, marks.maxCount))
+      dotDiameter = Math.min(MAX_DOT, widthLimit, (innerHeight - 4) / Math.max(1, marks.maxCount))
       dotY = (level) => innerHeight - (level + 0.5) * dotDiameter
     }
-    dotDiameter = Math.max(1.5, dotDiameter)
+    dotDiameter = Math.max(denseLattice ? 3 : 1.5, dotDiameter)
   }
 
   const overflow = overflowOf(estimates, domain)
@@ -204,17 +209,15 @@ export function SamplingDistributionPlot({
 
         {unboundedNote !== null && (
           <text className="plot-note" x={x(unboundedNote) + 6} y={30}>
-            ↑ densidad no acotada en {formatNumber(unboundedNote)}
+            ↑ no acotada en {formatNumber(unboundedNote)}
           </text>
         )}
         <OverflowMarker side="left" count={overflow.below} limit={domain[0]} innerWidth={innerWidth} innerHeight={innerHeight} noun="estimaciones" />
         <OverflowMarker side="right" count={overflow.above} limit={domain[1]} innerWidth={innerWidth} innerHeight={innerHeight} noun="estimaciones" />
-        {!showYAxis && marks.kind === 'dots' && (
-          <text className="plot-note" x={0} y={8}>
-            Altura de las pilas: cantidad de estimaciones
-          </text>
-        )}
       </PlotFrame>
+      {!showYAxis && marks.kind === 'dots' && (
+        <p className="plot-caption">La altura de cada pila es la cantidad de estimaciones (sin escala de densidad).</p>
+      )}
       <Legend items={legend} />
     </div>
   )

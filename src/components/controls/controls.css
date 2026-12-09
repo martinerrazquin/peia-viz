@@ -154,3 +154,30 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
+
+.select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.select-label {
+  color: var(--color-text-secondary);
+}
+
+.select select {
+  min-height: 32px;
+  padding: 0 var(--space-6) 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.select-static strong {
+  color: var(--color-text);
+  font-weight: 600;
+}

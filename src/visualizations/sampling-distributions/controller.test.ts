@@ -264,3 +264,31 @@ describe('Bernoulli: clave de retícula por réplica', () => {
     s.keys.forEach((k, i) => expect(k / s.config.n).toBeCloseTo(s.estimates[i] as number, 14))
   })
 })
+
+describe('toggles de teoría (§5)', () => {
+  it('se conservan al cambiar parámetros o n y se restablecen al cambiar distribución o estimador', () => {
+    const { c } = setup()
+    c.setFamily('bernoulli')
+    c.setShowTheory(true)
+    c.setShowApproximation(true)
+    c.setParam('p', 0.6)
+    c.setN(50)
+    expect(c.getState().showTheory).toBe(true)
+    expect(c.getState().showApproximation).toBe(true)
+    c.setFamily('normal')
+    expect(c.getState().showTheory).toBe(false)
+    expect(c.getState().showApproximation).toBe(false)
+    c.setShowTheory(true)
+    c.setEstimator('median')
+    expect(c.getState().showTheory).toBe(false)
+  })
+
+  it('cambiar de objetivo (μ → σ²) recompone el eje del estimador', () => {
+    const { c } = setup()
+    expect(c.getState().axes.estimatorOwn).toBeNull()
+    c.setEstimator('variance-mle')
+    expect(c.getState().axes.estimatorOwn?.[0]).toBe(0)
+    c.setEstimator('mean')
+    expect(c.getState().axes.estimatorOwn).toBeNull()
+  })
+})
