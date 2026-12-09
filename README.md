@@ -84,10 +84,9 @@ src/
 ## Publicación
 
 El sitio se publica en GitHub Pages bajo `/peia-viz/` (`base` en `vite.config.ts`). El workflow
-`.github/workflows/deploy-pages.yml` solo corre a mano. Para publicar:
-
-1. En *Settings → Pages*, elegir *Source: GitHub Actions* (una sola vez).
-2. En *Actions*, ejecutar «Publicar en GitHub Pages».
+`.github/workflows/deploy-pages.yml` publica automáticamente en cada push a `main`. Requiere, una
+sola vez, elegir *Source: GitHub Actions* en *Settings → Pages*. También se puede ejecutar a mano
+desde *Actions* → «Publicar en GitHub Pages» → *Run workflow*.
 
 El workflow verifica tipos, lint, tests y el inventario de licencias antes de compilar y
 publicar.

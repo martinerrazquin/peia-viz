@@ -1,19 +1,17 @@
 # Publicación en GitHub Pages.
 #
-# PREPARADO, SIN ACTIVAR: sólo corre a mano (workflow_dispatch) y no se
-# ejecuta en cada push. Antes del primer despliegue:
-#   1. Confirmar titularidad y LICENSE del repositorio.
-#   2. Settings → Pages → Source: «GitHub Actions».
-#   3. Actions → «Publicar en GitHub Pages» → Run workflow.
-# Para publicar automáticamente al integrar en main, agregar más adelante:
-#   push:
-#     branches: [main]
+# Corre en cada push a main y también a mano (Actions → «Publicar en GitHub
+# Pages» → Run workflow). Si alguna verificación falla, no se publica y el
+# sitio sigue mostrando la versión anterior.
+# Requiere, una sola vez: Settings → Pages → Source: «GitHub Actions».
 #
 # Acciones oficiales fijadas por commit (la etiqueta figura al lado).
 
 name: Publicar en GitHub Pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 # Sin permisos por defecto; cada job pide sólo lo que necesita.
