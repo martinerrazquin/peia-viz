@@ -6,6 +6,7 @@ import { sampleIID } from '../sampling/sample'
 import { findTest, testsFor } from './catalog'
 import { chiSquareTestVariance, tTestMean, zTestMean } from './normalTests'
 import { scoreTestProportion } from './proportionTest'
+import { alignBins } from './statisticBins'
 import { ALTERNATIVES, type Alternative } from './types'
 
 const N01 = { mu: 0, sigma: 1 }
@@ -158,5 +159,16 @@ describe('dualidad con los intervalos de VIS-02', () => {
         expect(scoreTestProportion.prepare({ p: 0.5 }, 20, 0.05, 'two-sided', p0).rejects({ successes: k, n: 20 })).toBe(outside)
       }
     }
+  })
+})
+
+describe('bins del estadístico', () => {
+  it('se alinean con los dos valores críticos (bilateral) o con el único (unilateral)', () => {
+    const two = alignBins({ origin: -4, width: 0.3 }, { lower: -2.262, upper: 2.262 })
+    expect(two.origin).toBe(-2.262)
+    const count = (2 * 2.262) / two.width
+    expect(Math.abs(count - Math.round(count))).toBeLessThan(1e-9)
+    expect(Math.abs(two.width - 0.3)).toBeLessThan(0.02)
+    expect(alignBins({ origin: -4, width: 0.3 }, { lower: null, upper: 1.833 })).toEqual({ origin: 1.833, width: 0.3 })
   })
 })

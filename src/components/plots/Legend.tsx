@@ -3,7 +3,7 @@ export type LegendSwatch = 'dot' | 'bar' | 'line' | 'dashed' | 'stem' | 'true-va
 export interface LegendItem {
   swatch: LegendSwatch
   /** Clase de color (p. ej. 'accumulation', 'reference'). */
-  tone: 'population' | 'observation' | 'accumulation' | 'reference' | 'true-value' | 'covers' | 'misses'
+  tone: 'population' | 'observation' | 'accumulation' | 'reference' | 'true-value' | 'covers' | 'misses' | 'rejects' | 'keeps' | 'rejection-area'
   label: string
 }
 

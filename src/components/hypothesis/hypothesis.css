@@ -1,0 +1,39 @@
+/* Gráfico del estadístico de prueba. */
+
+.rejection-area {
+  fill: var(--color-rejects);
+  fill-opacity: 0.28;
+}
+
+.statistic-bar.is-keeps,
+.statistic-dot.is-keeps {
+  fill: var(--color-keeps);
+}
+
+.statistic-bar.is-rejects,
+.statistic-dot.is-rejects {
+  fill: var(--color-rejects);
+}
+
+.statistic-bar {
+  opacity: 0.85;
+}
+
+.statistic-dot.is-last {
+  fill: var(--color-observation);
+}
+
+.critical-value line {
+  stroke: var(--color-rejects);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.critical-value text {
+  font-size: var(--font-size-xs);
+  fill: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 3px;
+}

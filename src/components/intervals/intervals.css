@@ -151,6 +151,14 @@
   background: var(--color-misses);
 }
 
+.coverage-fill.is-rejects {
+  background: var(--color-rejects);
+}
+
+.coverage-fill.is-keeps {
+  background: var(--color-keeps);
+}
+
 .coverage-marker {
   position: absolute;
   top: -6px;

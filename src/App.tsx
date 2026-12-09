@@ -5,6 +5,7 @@ import { Home } from './pages/Home'
 import { type Route, routeFor, routeTitle } from './routes'
 import { ConfidenceIntervalsView } from './visualizations/confidence-intervals/View'
 import { TwoSampleIntervalsView } from './visualizations/two-sample-intervals/View'
+import { HypothesisTestsView } from './visualizations/hypothesis-tests/View'
 import { SamplingDistributionsView } from './visualizations/sampling-distributions/View'
 
 // Galería de revisión visual: sólo en desarrollo (se elimina del build de producción).
@@ -47,6 +48,8 @@ export function App() {
         <ConfidenceIntervalsView />
       ) : route === 'two-sample-intervals' ? (
         <TwoSampleIntervalsView />
+      ) : route === 'hypothesis-tests' ? (
+        <HypothesisTestsView />
       ) : (
         <Home />
       )}

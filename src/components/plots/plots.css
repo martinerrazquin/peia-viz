@@ -179,6 +179,23 @@
   stroke: var(--color-accumulation);
 }
 
+.tone-rejects {
+  fill: var(--color-rejects);
+  stroke: var(--color-rejects);
+}
+
+.tone-keeps {
+  fill: var(--color-keeps);
+  stroke: var(--color-keeps);
+}
+
+.tone-rejection-area {
+  fill: var(--color-rejects);
+  fill-opacity: 0.28;
+  stroke: var(--color-rejects);
+  stroke-width: 1;
+}
+
 .tone-reference {
   fill: none;
   stroke: var(--color-reference);
