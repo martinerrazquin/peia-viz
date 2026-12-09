@@ -44,7 +44,7 @@ describe('réplicas y recálculo', () => {
     c.step()
     clock.advance(REPLICA_MS + 50)
     const s = c.getState()
-    const [o1, o2] = s.lastCompleted?.observations as [number[], number[]]
+    const [o1, o2] = (s.lastCompleted as NonNullable<typeof s.lastCompleted>).observations
     const prepared = welchTest.prepare({ mu: 1, sigma: 2 }, { mu: 0, sigma: 1 }, 10, 10, 0.05, 'two-sided', 0)
     const stats = summarizeTwoNormal(o1, o2)
     expect(s.statistics).toEqual([prepared.statistic(stats)])
@@ -92,6 +92,47 @@ describe('configuración', () => {
     const { c } = setup()
     c.setNullValue(-3) // δ = 4/√0,5 ≈ 5,7
     expect(c.getState().statisticDomain[1]).toBeGreaterThan(5.7 + 3)
+  })
+})
+
+describe('proporciones (z combinado)', () => {
+  it('Bernoulli: H₀ fija p₁ = p₂, conserva α y H₁, n mínimo 1, sin Δ₀', () => {
+    const { c } = setup()
+    c.setAlpha(0)
+    c.setAlternative('less')
+    c.setNullValue(2)
+    c.setFamily('bernoulli')
+    const s = c.getState()
+    expect(s.config.models.map((m) => m.params)).toEqual([{ p: 0.3 }, { p: 0.5 }])
+    expect(s.settings).toEqual({ alphaIndex: 0, alternative: 'less', nullValue: 0 })
+    expect(s.prepared.regionIsApproximate).toBe(false)
+    expect(exactProbabilityLabel(s.config, s.settings)).toBe('potencia')
+    c.setNullValue(0.2)
+    expect(c.getState().settings.nullValue).toBe(0)
+    c.setN(0, 1)
+    expect(c.getState().config.sizes[0]).toBe(1)
+  })
+
+  it('con p₁ = p₂ la proporción de rechazos se acerca al nivel exacto (suma doble, B = 4.000)', () => {
+    const { c, scheduler } = setup(21)
+    c.setFamily('bernoulli')
+    c.setParam(1, 'p', 0.3)
+    const s0 = c.getState()
+    expect(nullIsTrue(s0.config, s0.settings)).toBe(true)
+    expect(exactProbabilityLabel(s0.config, s0.settings)).toBe('nivel exacto')
+    for (let i = 0; i < 4; i++) runBatch(c, scheduler, 1000)
+    const s = c.getState()
+    const size = exactRejectionProbability(s)
+    expect(Math.abs(s.rejected / 4000 - size)).toBeLessThan(4.5 * Math.sqrt((size * (1 - size)) / 4000))
+  })
+
+  it('fórmula con p̄', () => {
+    const { c } = setup()
+    c.setFamily('bernoulli')
+    const f = testFormula('bernoulli', c.getState().prepared, { successes1: 3, n1: 10, successes2: 5, n2: 10 }, '5\\,\\%')
+    expect(f.statistic).toContain('= -0{,}9129')
+    expect(f.decision).toContain('\\bar{p} = \\tfrac{3 + 5}{10 + 10} = 0{,}4')
+    expect(f.decision).toContain('p\\text{-valor} = 0{,}3613')
   })
 })
 

@@ -6,7 +6,7 @@ export const DEFAULT_N = 10
 export const MAX_TESTS = MAX_RESULTS
 
 /** Familias ofrecidas. */
-export const OFFERED_FAMILIES: readonly TwoSampleTestFamily[] = ['normal']
+export const OFFERED_FAMILIES: readonly TwoSampleTestFamily[] = ['normal', 'bernoulli']
 
 /** p se limita a [0,01; 0,99], igual que en los IC. */
 export const PARAMETER_LIMITS: Readonly<Record<string, { min: number; max: number }>> = {

@@ -185,6 +185,19 @@ export function statisticDomainFor(config: Config, settings: Settings): Domain {
   return padDomain([lower, upper], STATISTIC_PAD)
 }
 
+/**
+ * Ancho mínimo de bin del z combinado: el salto de Z cuando p̂₁ − p̂₂ cambia en
+ * 1/máx(n₁, n₂). Z es discreto y, con bins más finos que ese salto, el
+ * histograma alterna barras vacías y llenas. Welch: sin mínimo (0).
+ */
+export function minBinWidthOf(config: Config): number {
+  if (config.family !== 'bernoulli') return 0
+  const [n1, n2] = config.sizes
+  const [p1, p2] = config.models.map((m) => (m.params as { p: number }).p) as [number, number]
+  const pooled = (n1 * p1 + n2 * p2) / (n1 + n2)
+  return 1 / Math.max(n1, n2) / Math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2))
+}
+
 export function createInitialState(run: RunState<Replica>): TwoSampleTestsState {
   const config = defaultConfig()
   const settings = defaultSettings()

@@ -44,6 +44,8 @@ export interface StatisticPlotProps {
   decisions?: readonly boolean[]
   /** ¿La región dibujada es aproximada? Los críticos se rotulan con «≈». */
   approximateRegion?: boolean
+  /** Ancho mínimo de bin en unidades del estadístico (p. ej. el paso típico de un estadístico discreto). */
+  minBinWidth?: number
   width: number
   height: number
   aggregateThreshold?: number
@@ -61,6 +63,7 @@ export function StatisticPlot({
   bins: fixedBins,
   decisions,
   approximateRegion = false,
+  minBinWidth = 0,
   width,
   height,
   aggregateThreshold = 100,
@@ -69,8 +72,13 @@ export function StatisticPlot({
   const { x, innerWidth, innerHeight } = layout
   const pxPerUnit = innerWidth / (domain[1] - domain[0])
   const bins = useMemo(
-    () => fixedBins ?? alignBins(makeBinSpec({ domain, spread: nullDensity.spread, minWidth: MIN_BIN_PX / pxPerUnit }), region),
-    [fixedBins, domain, nullDensity.spread, pxPerUnit, region],
+    () => {
+      if (fixedBins) return fixedBins
+      const spec = makeBinSpec({ domain, spread: nullDensity.spread, minWidth: MIN_BIN_PX / pxPerUnit })
+      // El mínimo propio del estadístico manda sobre el tope de ~30 bins del dominio.
+      return alignBins({ ...spec, width: Math.max(spec.width, minBinWidth) }, region)
+    },
+    [fixedBins, domain, nullDensity.spread, pxPerUnit, region, minBinWidth],
   )
   const marks = useMemo(
     () => buildEstimateMarks({ values: statistics, domain, bins, lattice: null, quantitative: true, aggregateThreshold }),
