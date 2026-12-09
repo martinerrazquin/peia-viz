@@ -4,7 +4,7 @@
  */
 import { type ConjugateModel, posteriorOf, priorSampleSize, type SampleSummary } from '../../core/bayes/conjugate'
 import { distributionTex } from '../../core/bayes/describe'
-import { formatInteger, formatNumber, texNumber } from '../../core/format/number'
+import { formatInteger, formatNumber, formatPercent, texNumber } from '../../core/format/number'
 
 /** Separador de parámetros en TeX: coma entre enteros, punto y coma si alguno tiene decimales. */
 function separator(values: readonly number[]): string {
@@ -86,4 +86,26 @@ export function dataText(family: ConjugateModel['family'], data: SampleSummary):
     case 'exponential':
       return `${observations}, Σx = ${formatNumber(data.sum)}`
   }
+}
+
+/** Nivel como TeX: «95\,\%». */
+export function levelTex(level: number): string {
+  return formatPercent(level).replace(' ', '\\,').replace('%', '\\%')
+}
+
+/**
+ * Intervalo de credibilidad de una muestra del modo repetición, con su
+ * posterior: Beta(2 + 3, 2 + 7) = Beta(5, 9) ⇒ IC 95 % = [0,13; 0,62].
+ * Sin muestra, la forma general.
+ */
+export function credibleTex(
+  model: ConjugateModel,
+  data: SampleSummary | null,
+  interval: { lower: number; upper: number } | null,
+  level: number,
+): string {
+  const label = `\\text{IC}_{${levelTex(level)}}`
+  if (!data || !interval) return `\\text{posterior} \\;\\propto\\; \\text{prior} \\times \\text{verosimilitud} \\;\\Rightarrow\\; ${label}`
+  const update = updateTex(model, data).replace(/^.*\\longrightarrow\\; /, '')
+  return `${update} \\;\\Rightarrow\\; ${label} = [${texNumber(interval.lower)};\\ ${texNumber(interval.upper)}]`
 }

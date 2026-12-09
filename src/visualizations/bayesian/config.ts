@@ -1,6 +1,10 @@
 /** Constantes de VIS-06 (estadística bayesiana). */
 import type { BayesFamily } from '../../core/bayes/conjugate'
 import type { PopulationModel } from '../../core/distributions/registry'
+import { CONFIDENCE_LEVELS } from '../../core/intervals/levels'
+
+/** Niveles de credibilidad ofrecidos (los mismos pasos que los niveles de confianza). */
+export const LEVELS = CONFIDENCE_LEVELS.map((l) => l.level)
 
 /** Tope de observaciones en el modo actualización. */
 export const MAX_OBSERVATIONS = 1000

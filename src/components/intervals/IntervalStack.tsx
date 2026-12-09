@@ -34,6 +34,8 @@ interface IntervalStackProps {
   axisLabel?: string
   maxRows?: number
   emptyMessage?: string
+  /** Título accesible (por defecto «Intervalos de confianza»). */
+  title?: string
 }
 
 const ARROW = 5
@@ -55,6 +57,7 @@ export function IntervalStack({
   axisLabel,
   maxRows = MAX_STACK_ROWS,
   emptyMessage = 'Todavía no hay intervalos.',
+  title = 'Intervalos de confianza',
 }: IntervalStackProps) {
   const layout = makeLayout(width, height, domain)
   const { x, innerWidth, innerHeight } = layout
@@ -81,7 +84,7 @@ export function IntervalStack({
   return (
     <div className="interval-stack">
       <div className="interval-stack-plot">
-        <PlotFrame width={width} height={height} title="Intervalos de confianza" description={description}>
+        <PlotFrame width={width} height={height} title={title} description={description}>
           {hoveredInterval && (
             <rect
               className="interval-hover-band"

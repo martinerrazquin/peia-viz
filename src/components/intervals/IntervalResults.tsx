@@ -36,15 +36,31 @@ interface IntervalResultsProps {
   exactLevel: number | null
   /** Fórmula del nivel exacto que acompaña al toggle. */
   exactLevelTex: string
+  /** Textos para otros intervalos (credibilidad, VIS-06); por defecto, los de confianza. */
+  texts?: IntervalTexts
+  /** Ofrece el toggle del nivel exacto aunque el nivel nominal sea exacto (por defecto, sólo si no lo es). */
+  offersExactLevel?: boolean
+}
+
+export interface IntervalTexts {
+  /** Encabezado y título de la pila: «Intervalos de confianza». */
+  title: string
+  /** Toggle: «Mostrar nivel exacto». */
+  exactToggle: string
+  /** Rótulo de la marca en la barra: «nivel exacto». */
+  exactReference: string
+  /** Marca nominal de la barra: «nivel 95 %». */
+  nominal: string
 }
 
 /** Pila de intervalos, barra de cobertura, ancho y toggles: el bloque común de VIS-02 y VIS-03. */
 export function IntervalResults(props: IntervalResultsProps) {
-  const offersExactLevel = props.levelNote !== null
+  const offersExactLevel = props.offersExactLevel ?? props.levelNote !== null
+  const texts = props.texts
   return (
     <section className="stage" aria-labelledby="stage-intervals">
       <div className="stage-head">
-        <h2 id="stage-intervals">Intervalos de confianza</h2>
+        <h2 id="stage-intervals">{texts?.title ?? 'Intervalos de confianza'}</h2>
         <span className="counter tabular">
           Muestras generadas: <strong>{formatInteger(props.total)}</strong>
         </span>
@@ -62,6 +78,7 @@ export function IntervalResults(props: IntervalResultsProps) {
           maxRows={props.maxRows}
           axisLabel={props.axisLabel}
           emptyMessage="Cada muestra va a agregar acá su intervalo."
+          title={texts?.title}
         />
       </div>
       <CoverageBar
@@ -69,7 +86,14 @@ export function IntervalResults(props: IntervalResultsProps) {
         total={props.total}
         level={props.level}
         levelNote={props.levelNote}
-        reference={props.exactLevel === null ? null : { value: props.exactLevel, label: 'nivel exacto' }}
+        reference={
+          props.exactLevel === null ? null : { value: props.exactLevel, label: texts?.exactReference ?? 'nivel exacto' }
+        }
+        labels={
+          texts
+            ? { summary: 'Contienen al parámetro', empty: 'Todavía no hay intervalos', nominal: texts.nominal }
+            : undefined
+        }
       />
       <p className="interval-width tabular">
         {props.fixedWidth !== null ? (
@@ -90,7 +114,7 @@ export function IntervalResults(props: IntervalResultsProps) {
         </Checkbox>
         {offersExactLevel && (
           <Checkbox id="show-exact-level" checked={props.showExactLevel} onChange={props.onShowExactLevel}>
-            Mostrar nivel exacto
+            {texts?.exactToggle ?? 'Mostrar nivel exacto'}
           </Checkbox>
         )}
         {props.exactLevel !== null && (

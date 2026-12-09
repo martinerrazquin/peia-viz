@@ -57,3 +57,44 @@
   color: var(--color-text-secondary);
   overflow-x: auto;
 }
+
+/* Encabezado: población y pestañas de modo. */
+.bayes-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+}
+
+.bayes-tabs {
+  display: inline-flex;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.bayes-tab {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.bayes-tab:hover {
+  color: var(--color-text);
+}
+
+.bayes-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-text);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.bayes-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
