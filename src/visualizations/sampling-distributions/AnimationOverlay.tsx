@@ -6,7 +6,6 @@
 import { scaleLinear } from 'd3-scale'
 import { easeCubicInOut } from 'd3-ease'
 import { makeLayout, PLOT_MARGIN } from '../../components/plots/layout'
-import { formatInteger } from '../../core/format/number'
 import type { Domain } from '../../core/plotting/domains'
 import { MAX_ANIMATED_OBSERVATIONS } from './config'
 import type { SamplingController } from './controller'
@@ -86,11 +85,6 @@ export function AnimationOverlay({
           const cy = startY + (endY - startY) * easeCubicInOut(t)
           return <circle key={i} className="particle" cx={cx} cy={cy} r={radius} />
         })}
-        {n > MAX_ANIMATED_OBSERVATIONS && (
-          <text className="overlay-note" x={PLOT_MARGIN.left} y={g.sampleTop + 10}>
-            {`n = ${formatInteger(n)}: se animan ${MAX_ANIMATED_OBSERVATIONS} observaciones; el resto se incorpora sin animar`}
-          </text>
-        )}
       </svg>
     )
   }

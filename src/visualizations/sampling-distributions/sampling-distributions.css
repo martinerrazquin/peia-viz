@@ -150,9 +150,10 @@
   stroke-width: 2;
 }
 
-.overlay-note {
-  font-size: 12px;
-  fill: var(--color-text-secondary);
+.plot-caption {
+  margin: 0 0 var(--space-1) 52px; /* alineado con el área útil del gráfico */
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 
 .explanation {

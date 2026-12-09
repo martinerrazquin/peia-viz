@@ -12,7 +12,7 @@ import { spreadHint } from '../../core/estimators/spread'
 import { formatInteger, formatNumber, texNumber } from '../../core/format/number'
 import { estimatorDomain } from '../../core/plotting/domains'
 import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
-import { AGGREGATE_THRESHOLD, MAX_ESTIMATES, sampleSizesFor, SPEEDS, type Speed } from './config'
+import { AGGREGATE_THRESHOLD, MAX_ANIMATED_OBSERVATIONS, MAX_ESTIMATES, sampleSizesFor, SPEEDS, type Speed } from './config'
 import { populationGeometry } from './plots/geometry'
 import { PopulationPlot } from './plots/PopulationPlot'
 import { SamplePlot } from './plots/SamplePlot'
@@ -175,6 +175,12 @@ export function SamplingDistributionsView() {
               emptyMessage={B === 0 && !state.pending ? 'Generá una muestra para comenzar' : undefined}
             />
           </div>
+          {config.n > MAX_ANIMATED_OBSERVATIONS && !state.reducedMotion && (
+            <p className="plot-caption">
+              La animación muestra {MAX_ANIMATED_OBSERVATIONS} de las {formatInteger(config.n)} observaciones; el resto
+              se incorpora sin animar. El cálculo usa siempre las {formatInteger(config.n)}.
+            </p>
+          )}
         </section>
 
         {/* 3 · Estimador */}
