@@ -23,6 +23,11 @@ Visualizaciones publicadas:
   potencia si es falsa. Normal: z y t para μ, χ² para σ². Bernoulli: test z (score) para p.
   Las tres alternativas; cambiar α, H₁ o el valor de H₀ recalcula sin generar muestras nuevas.
   La probabilidad exacta de rechazar (potencia o nivel real) es opcional.
+- **Tests de hipótesis para dos poblaciones**: una muestra de cada población y un test para la
+  diferencia, con el mismo esquema. Dos normales: Welch para μ₁ − μ₂ = Δ₀ (el crítico usa el ν̂
+  de cada muestra, así que la región dibujada es aproximada y cada estadístico toma el color de
+  su decisión real). Dos Bernoulli: test z combinado para H₀: p₁ = p₂. La probabilidad exacta de
+  rechazar se calcula sin simular (integral doble para Welch, suma doble para el combinado).
 
 ## Desarrollo
 
@@ -62,11 +67,12 @@ src/
     confidence-intervals/     VIS-02: estado, controlador, vista y fórmulas
     two-sample-intervals/     VIS-03: dos poblaciones, mismo esquema que VIS-02
     hypothesis-tests/         VIS-04: tests de hipótesis, mismo esquema que VIS-02
+    two-sample-tests/         VIS-05: tests para dos poblaciones (columnas de VIS-03, resultados de VIS-04)
   pages/           página inicial
   routes.ts        navegación por hash (compatible con GitHub Pages)
 ```
 
-Las visualizaciones futuras (tests para dos poblaciones, estadística bayesiana) reutilizan `core` y
+Las visualizaciones futuras (estadística bayesiana) reutilizan `core` y
 `components`.
 
 ## Publicación

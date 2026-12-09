@@ -70,6 +70,13 @@ export function TwoSampleTestsView() {
   const inBatch = state.batch !== null
   const samples = useThrottledWhile(displayedSamples(state), inBatch, BATCH_REFRESH_MS)
   const shown = useThrottledWhile(displayedReplica(state), inBatch, BATCH_REFRESH_MS)
+  // Con dos muestras de hasta 500 por réplica, redibujar el histograma en cada bloque del lote traba la
+  // página: durante el lote se refresca a lo sumo 4 veces por segundo (la barra sigue al día).
+  const plotted = useThrottledWhile(
+    useMemo(() => ({ statistics: state.statistics, decisions: state.decisions }), [state.statistics, state.decisions]),
+    inBatch,
+    BATCH_REFRESH_MS,
+  )
   const statisticSymbol = STATISTIC_TEXT[test.statisticTex] ?? test.statisticTex
   const nullDensity = useMemo(() => nullDensityOf(prepared.nullDistribution), [prepared.nullDistribution])
   const populations = useMemo(
@@ -227,8 +234,8 @@ export function TwoSampleTestsView() {
           plotRef={plotRef}
           plot={{
             domain: state.statisticDomain,
-            statistics: state.statistics,
-            decisions: prepared.regionIsApproximate ? state.decisions : undefined,
+            statistics: plotted.statistics,
+            decisions: prepared.regionIsApproximate ? plotted.decisions : undefined,
             approximateRegion: prepared.regionIsApproximate,
             minBinWidth: minBinWidthOf(config),
             nullDensity,

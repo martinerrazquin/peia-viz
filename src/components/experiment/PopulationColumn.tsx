@@ -54,7 +54,14 @@ export function PopulationColumn(props: PopulationColumnProps) {
           <ParameterSliders model={model} idPrefix={`param${k}`} population={k} limits={props.limits} onChange={props.onParam} />
         </div>
         <div ref={props.populationRef}>
-          <PopulationPlot model={model} domain={domain} yTop={props.yTop} width={width} height={props.populationHeight} />
+          <PopulationPlot
+            model={model}
+            domain={domain}
+            yTop={props.yTop}
+            width={width}
+            height={props.populationHeight}
+            title={`Población ${k}`}
+          />
         </div>
       </section>
       <section className="stage" aria-labelledby={`stage-sample-${k}`}>
@@ -81,6 +88,7 @@ export function PopulationColumn(props: PopulationColumnProps) {
             height={props.sampleHeight}
             estimateMarker={observations.length > 0 ? { value: mean(observations), label: props.estimateSymbol } : null}
             emptyMessage={props.emptyMessage}
+            title={`Muestra ${k}`}
           />
         </div>
       </section>

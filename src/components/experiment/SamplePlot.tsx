@@ -18,10 +18,21 @@ interface SamplePlotProps {
   estimateMarker?: { value: number; label: string } | null
   /** Mensaje cuando no hay muestra. */
   emptyMessage?: string
+  /** Título accesible (por defecto «Muestra actual»). */
+  title?: string
 }
 
 /** Muestra actual: n puntos sobre el mismo eje x que la población. */
-export function SamplePlot({ domain, observations, discrete, width, height, estimateMarker, emptyMessage }: SamplePlotProps) {
+export function SamplePlot({
+  domain,
+  observations,
+  discrete,
+  width,
+  height,
+  estimateMarker,
+  emptyMessage,
+  title = 'Muestra actual',
+}: SamplePlotProps) {
   const layout = makeLayout(width, height, domain)
   const { x, innerWidth, innerHeight } = layout
   const dots = sampleLayoutFor(domain, observations, discrete, width, height)
@@ -32,7 +43,7 @@ export function SamplePlot({ domain, observations, discrete, width, height, esti
       : `Muestra de ${formatInteger(observations.length)} observaciones.`
   const markerX = estimateMarker ? x(estimateMarker.value) : null
   return (
-    <PlotFrame width={width} height={height} title="Muestra actual" description={description}>
+    <PlotFrame width={width} height={height} title={title} description={description}>
       <XAxis x={x} innerHeight={innerHeight} label="x" />
       {observations.length === 0 && emptyMessage && (
         <text className="plot-empty" x={innerWidth / 2} y={innerHeight / 2} textAnchor="middle">

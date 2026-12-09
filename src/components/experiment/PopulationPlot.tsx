@@ -16,10 +16,12 @@ interface PopulationPlotProps {
   height: number
   /** Tope común del eje vertical cuando se comparan varias poblaciones (por defecto, el propio). */
   yTop?: number
+  /** Título accesible (por defecto «Población»; con dos poblaciones, «Población 1»…). */
+  title?: string
 }
 
 /** Distribución poblacional: PDF (curva con relleno tenue) o PMF (tallos). */
-export function PopulationPlot({ model, domain, width, height, yTop: sharedTop }: PopulationPlotProps) {
+export function PopulationPlot({ model, domain, width, height, yTop: sharedTop, title = 'Población' }: PopulationPlotProps) {
   const layout = makeLayout(width, height, domain)
   const { isPmf, density, support, masses, yTop: ownTop } = useMemo(() => populationGeometry(model, domain), [model, domain])
   const yTop = sharedTop ?? ownTop
@@ -29,7 +31,7 @@ export function PopulationPlot({ model, domain, width, height, yTop: sharedTop }
   )
 
   return (
-    <PlotFrame width={width} height={height} title="Población" description={description}>
+    <PlotFrame width={width} height={height} title={title} description={description}>
       <YAxis y={y} innerWidth={layout.innerWidth} label={isPmf ? 'Probabilidad' : 'Densidad'} />
       <XAxis x={layout.x} innerHeight={layout.innerHeight} label="x" />
       {isPmf ? (
