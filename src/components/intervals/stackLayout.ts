@@ -1,6 +1,7 @@
 /**
  * Geometría pura de la pila de intervalos (sin React), para poder testearla.
  */
+import { contains } from '../../core/intervals/coverage'
 import type { Interval } from '../../core/intervals/types'
 
 /** Filas visibles: los últimos 100 intervalos. */
@@ -13,6 +14,24 @@ export interface StackedInterval extends Interval {
   readonly estimate: number
   /** ¿Contiene al parámetro verdadero? */
   readonly covers: boolean
+}
+
+/** Últimos `rows` intervalos para la pila, del más viejo al más nuevo, con su número de réplica. */
+export function latestStacked<S>(
+  summaries: readonly S[],
+  compute: (stats: S) => Interval,
+  estimate: (stats: S) => number,
+  parameter: number,
+  rows: number = MAX_STACK_ROWS,
+): StackedInterval[] {
+  const first = Math.max(0, summaries.length - rows)
+  const out: StackedInterval[] = []
+  for (let i = first; i < summaries.length; i++) {
+    const stats = summaries[i] as S
+    const interval = compute(stats)
+    out.push({ ...interval, id: i + 1, estimate: estimate(stats), covers: contains(interval, parameter) })
+  }
+  return out
 }
 
 /** Espacio libre sobre la primera fila para la etiqueta del parámetro verdadero. */

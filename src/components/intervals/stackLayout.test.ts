@@ -1,6 +1,6 @@
 import { scaleLinear } from 'd3-scale'
 import { describe, expect, it } from 'vitest'
-import { MAX_STACK_ROWS, newestFirst, rowCenter, rowGeometry, segmentGeometry } from './stackLayout'
+import { latestStacked, MAX_STACK_ROWS, newestFirst, rowCenter, rowGeometry, segmentGeometry } from './stackLayout'
 
 describe('pila de intervalos: geometría', () => {
   it('filas de alto fijo según el máximo, no según cuántas hay', () => {
@@ -42,5 +42,15 @@ describe('pila de intervalos: geometría', () => {
       clippedLeft: false,
       clippedRight: true,
     })
+  })
+})
+
+describe('latestStacked', () => {
+  it('toma los últimos `rows` resúmenes, numerados desde 1 y marcando si contienen al parámetro', () => {
+    const summaries = [0, 1, 2, 3, 4]
+    const rows = latestStacked(summaries, (m) => ({ lower: m - 1, upper: m + 1 }), (m) => m, 2.5, 3)
+    expect(rows.map((r) => r.id)).toEqual([3, 4, 5])
+    expect(rows.map((r) => r.covers)).toEqual([true, true, false])
+    expect(rows[0]).toMatchObject({ lower: 1, upper: 3, estimate: 2 })
   })
 })

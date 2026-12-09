@@ -9,6 +9,7 @@
  */
 import type { Family, FamilyParams } from '../distributions/registry'
 import type { TargetId } from '../estimators/catalog'
+import type { LevelKind } from './levels'
 
 export interface Interval {
   readonly lower: number
@@ -38,7 +39,7 @@ export interface PreparedInterval<S> {
   compute(stats: S): Interval
   /**
    * Nivel exacto: probabilidad de cobertura real para un valor del parámetro.
-   * Sólo en procedimientos de nivel asintótico (Wald, Wilson); en los exactos no
+   * Sólo en procedimientos de nivel asintótico o aproximado; en los exactos no
    * hace falta, porque coincide con 1 − α.
    */
   readonly coverageProbability?: (parameter: number) => number
@@ -53,12 +54,8 @@ export interface IntervalProcedure<F extends Family, S> {
   readonly label: string
   /** Tamaño muestral mínimo con el que el procedimiento está definido. */
   readonly minN: number
-  /**
-   * La cobertura es exactamente 1 − α bajo el modelo (z, t y χ² con población
-   * normal). Si es false, el nivel es asintótico (TCL): la vista lo aclara y
-   * ofrece el toggle «Mostrar nivel exacto».
-   */
-  readonly exactCoverage: boolean
+  /** Cómo se cumple el nivel nominal (ver LevelKind). */
+  readonly levelKind: LevelKind
   /** Estadísticos suficientes de una muestra (lo único que se guarda por réplica). */
   summarize(sample: readonly number[]): S
   /** Estimación puntual de la réplica (x̄, s², p̂), para marcarla y mostrarla. */

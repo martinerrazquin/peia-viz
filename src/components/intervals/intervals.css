@@ -202,3 +202,14 @@
 .interval-empty rect {
   fill: var(--color-bg);
 }
+
+/* La fórmula del nivel exacto no se parte en móvil: se desplaza dentro de su caja. */
+.exact-level-formula {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.exact-level-formula .katex {
+  white-space: nowrap;
+}

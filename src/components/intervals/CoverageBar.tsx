@@ -15,7 +15,8 @@ interface CoverageBarProps {
   /** Nivel nominal 1 − α. */
   level: number
   /** El nivel nominal sólo vale asintóticamente (Wald, Wilson): se aclara en el texto. */
-  asymptotic?: boolean
+  /** Aclaración del nivel nominal («asintótico», «aproximado»); null si es exacto. */
+  levelNote?: string | null
   /** Segunda marca opcional: el nivel exacto, cuando no coincide con el nominal (toggle de la vista). */
   reference?: CoverageReference | null
 }
@@ -25,7 +26,7 @@ interface CoverageBarProps {
  * que no. Está normalizada desde el inicio (gris con B = 0) y lleva una marca
  * fija en el nivel nominal. El texto da los valores; la barra es redundante.
  */
-export function CoverageBar({ covered, total, level, asymptotic = false, reference = null }: CoverageBarProps) {
+export function CoverageBar({ covered, total, level, levelNote = null, reference = null }: CoverageBarProps) {
   const rate = total > 0 ? covered / total : null
   const missed = total - covered
   return (
@@ -42,7 +43,7 @@ export function CoverageBar({ covered, total, level, asymptotic = false, referen
         <span className="coverage-level">
           {' '}
           · nivel {formatPercent(level)}
-          {asymptotic && ' (asintótico)'}
+          {levelNote && ` (${levelNote})`}
         </span>
         {reference && (
           <span className="coverage-level">

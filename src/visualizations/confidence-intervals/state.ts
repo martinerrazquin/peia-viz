@@ -7,12 +7,12 @@
  * sumas acumuladas y se rehacen al cambiar el nivel.
  */
 import type { RunState } from '../../components/experiment/runner'
-import type { StackedInterval } from '../../components/intervals/stackLayout'
+import { latestStacked, type StackedInterval } from '../../components/intervals/stackLayout'
 import { defaultParams } from '../../core/distributions/types'
 import { distributions, type PopulationModel } from '../../core/distributions/registry'
 import { targets, trueValue } from '../../core/estimators/catalog'
 import { type AnyIntervalProcedure, findProcedure, type IntervalFamily, prepareFor } from '../../core/intervals/catalog'
-import { contains } from '../../core/intervals/coverage'
+import { EMPTY_TALLY, type IntervalTally, meanWidthOf } from '../../core/intervals/accumulation'
 import { CONFIDENCE_LEVELS, type ConfidenceLevel, DEFAULT_LEVEL_INDEX } from '../../core/intervals/levels'
 import type { PreparedInterval } from '../../core/intervals/types'
 import { containsDomain, type Domain, padDomain, populationSpan, unionDomain } from '../../core/plotting/domains'
@@ -30,12 +30,6 @@ export interface Replica {
   observations: readonly number[]
   stats: unknown
   estimate: number
-}
-
-/** Sumas acumuladas sobre todos los intervalos del nivel actual. */
-export interface IntervalTally {
-  covered: number
-  widthSum: number
 }
 
 export interface IntervalsState extends RunState<Replica> {
@@ -148,7 +142,7 @@ export function createInitialState(run: RunState<Replica>): IntervalsState {
     levelIndex: DEFAULT_LEVEL_INDEX,
     prepared: prepare(config, DEFAULT_LEVEL_INDEX),
     summaries: [],
-    tally: { covered: 0, widthSum: 0 },
+    tally: EMPTY_TALLY,
     lastCompleted: null,
     showTrueValue: true,
     showExactLevel: false,
@@ -158,41 +152,14 @@ export function createInitialState(run: RunState<Replica>): IntervalsState {
   }
 }
 
-// ---------- Cálculos sobre los resúmenes ----------
-
-/** Suma la contribución de nuevos resúmenes a la cobertura y el ancho. */
-export function addToTally(
-  tally: IntervalTally,
-  prepared: PreparedInterval<unknown>,
-  summaries: readonly unknown[],
-  parameter: number,
-): IntervalTally {
-  let { covered, widthSum } = tally
-  for (const stats of summaries) {
-    const interval = prepared.compute(stats)
-    if (contains(interval, parameter)) covered += 1
-    widthSum += interval.upper - interval.lower
-  }
-  return { covered, widthSum }
-}
-
 // ---------- Selectores ----------
 
 export { canStartBatch, canStep, isRunning } from '../../components/experiment/runner'
 
 /** Últimos intervalos para la pila, del más viejo al más nuevo, con su número de réplica. */
 export function stackIntervals(state: IntervalsState): StackedInterval[] {
-  const { summaries, prepared } = state
   const procedure = procedureOf(state.config)
-  const parameter = parameterOf(state.config)
-  const first = Math.max(0, summaries.length - STACK_ROWS)
-  const out: StackedInterval[] = []
-  for (let i = first; i < summaries.length; i++) {
-    const stats = summaries[i]
-    const interval = prepared.compute(stats)
-    out.push({ ...interval, id: i + 1, estimate: procedure.estimate(stats), covers: contains(interval, parameter) })
-  }
-  return out
+  return latestStacked(state.summaries, state.prepared.compute, procedure.estimate, parameterOf(state.config), STACK_ROWS)
 }
 
 /** Muestra visible: la réplica en curso desde que se asienta, o la última completada. */
@@ -217,7 +184,7 @@ export function exactLevel(s: IntervalsState): number | null {
 }
 
 export function meanWidth(s: IntervalsState): number | null {
-  return s.summaries.length === 0 ? null : s.tally.widthSum / s.summaries.length
+  return meanWidthOf(s.tally, s.summaries.length)
 }
 
 export function sameUnitsAsX(config: Config): boolean {

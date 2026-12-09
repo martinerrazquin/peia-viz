@@ -20,7 +20,7 @@ describe('catálogo Bernoulli', () => {
     expect(proceduresFor('bernoulli').map((p) => p.id)).toEqual(['wald', 'wilson'])
     expect(findProcedure('bernoulli', 'wilson')).toBe(wilsonProportion)
     for (const p of proceduresFor('bernoulli')) {
-      expect(p.exactCoverage).toBe(false)
+      expect(p.levelKind).toBe('asymptotic')
       expect(p.target).toBe('p')
       expect(p.minN).toBe(1)
     }

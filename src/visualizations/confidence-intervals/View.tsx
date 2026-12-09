@@ -1,5 +1,4 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Checkbox } from '../../components/controls/Checkbox'
 import { Select, type SelectOption } from '../../components/controls/Select'
 import { StepSlider } from '../../components/controls/StepSlider'
 import '../../components/controls/controls.css'
@@ -11,15 +10,14 @@ import { PopulationPlot } from '../../components/experiment/PopulationPlot'
 import { limitMessage, MAX_ANIMATED_OBSERVATIONS } from '../../components/experiment/runner'
 import { SamplePlot } from '../../components/experiment/SamplePlot'
 import { sampleSizesFor } from '../../components/experiment/sampleSizes'
-import { CoverageBar } from '../../components/intervals/CoverageBar'
-import { IntervalStack } from '../../components/intervals/IntervalStack'
+import { IntervalResults } from '../../components/intervals/IntervalResults'
 import { Math as TeX } from '../../components/math/Math'
 import { usePlotWidth } from '../../components/plots/usePlotWidth'
 import { distributions, withModel } from '../../core/distributions/registry'
 import { targets } from '../../core/estimators/catalog'
 import { formatInteger, formatNumber, formatPercent } from '../../core/format/number'
 import { type IntervalFamily, intervalFamilies, proceduresFor } from '../../core/intervals/catalog'
-import { CONFIDENCE_LEVELS } from '../../core/intervals/levels'
+import { CONFIDENCE_LEVELS, levelNote } from '../../core/intervals/levels'
 import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
 import { MAX_INTERVALS, OFFERED_PROCEDURES, PARAMETER_LIMITS, STACK_ROWS } from './config'
 import { intervalTex } from './formulas'
@@ -39,6 +37,10 @@ import {
 import { procedureNote } from './texts'
 import { useIntervalsController } from './useIntervalsController'
 import './confidence-intervals.css'
+
+/** Nivel exacto de Wald y Wilson: suma binomial sobre los k cuyo intervalo contiene a p. */
+const EXACT_LEVEL_TEX =
+  'P_p\\big(p \\in IC\\big) = \\sum_{k=0}^{n} \\binom{n}{k} p^k (1-p)^{n-k}\\, \\mathbb{1}\\{p \\in IC(k)\\}'
 
 const familyOptions: SelectOption[] = intervalFamilies.map((f) => ({ value: f, label: distributions[f].name }))
 
@@ -119,8 +121,9 @@ export function ConfidenceIntervalsView() {
     .filter((p) => OFFERED_PROCEDURES.has(p.id))
     .map((p) => ({ value: p.id, label: p.label, group: `Para ${targets[p.target].symbolText}` }))
   const formulaTex = intervalTex(config.procedureId, prepared, shown?.replica.stats ?? null, sigma)
-  const asymptotic = !procedure.exactCoverage
-  const exact = asymptotic && state.showExactLevel ? exactLevel(state) : null
+  const nominalNote = levelNote(procedure.levelKind)
+  const offersExactLevel = nominalNote !== null
+  const exact = offersExactLevel && state.showExactLevel ? exactLevel(state) : null
   const sameUnits = sameUnitsAsX(config)
   const estimateForMarker = shown?.replica.estimate
   const note = procedureNote(config.procedureId)
@@ -235,64 +238,29 @@ export function ConfidenceIntervalsView() {
         </section>
 
         {/* 4 · Intervalos y cobertura */}
-        <section className="stage" aria-labelledby="stage-intervals">
-          <div className="stage-head">
-            <h2 id="stage-intervals">Intervalos de confianza</h2>
-            <span className="counter tabular">
-              Muestras generadas: <strong>{formatInteger(B)}</strong>
-            </span>
-          </div>
-          <div ref={stackRef}>
-            <IntervalStack
-              intervals={intervals}
-              total={B}
-              domain={domain}
-              parameter={parameter}
-              showParameter={state.showTrueValue}
-              parameterSymbol={target.symbolText}
-              width={width}
-              height={STACK_HEIGHT}
-              maxRows={STACK_ROWS}
-              axisLabel={sameUnits ? undefined : target.symbolText}
-              emptyMessage="Cada muestra va a agregar acá su intervalo."
-            />
-          </div>
-          <CoverageBar
-            covered={state.tally.covered}
-            total={B}
-            level={level.level}
-            asymptotic={asymptotic}
-            reference={exact === null ? null : { value: exact, label: 'nivel exacto' }}
-          />
-          <p className="interval-width tabular">
-            {prepared.fixedWidth !== null ? (
-              <>
-                Ancho de cada intervalo: <strong>{formatNumber(prepared.fixedWidth)}</strong>
-                <span className="interval-width-note"> (igual para todas las muestras)</span>
-              </>
-            ) : (
-              <>
-                Ancho medio de los intervalos: <strong>{averageWidth === null ? '—' : formatNumber(averageWidth)}</strong>
-              </>
-            )}
-          </p>
-          <div className="theory-row">
-            <Checkbox id="show-true-value" checked={state.showTrueValue} onChange={controller.setShowTrueValue}>
-              Mostrar valor verdadero ({target.symbolText})
-            </Checkbox>
-            {asymptotic && (
-              <Checkbox id="show-exact-level" checked={state.showExactLevel} onChange={controller.setShowExactLevel}>
-                Mostrar nivel exacto
-              </Checkbox>
-            )}
-            {exact !== null && (
-              <span className="theory-formula exact-level-formula">
-                <TeX tex={`P_p\\big(p \\in IC\\big) = \\sum_{k=0}^{n} \\binom{n}{k} p^k (1-p)^{n-k}\\, \\mathbb{1}\\{p \\in IC(k)\\}`} />
-                <span className="badge">exacto</span>
-              </span>
-            )}
-          </div>
-        </section>
+        <IntervalResults
+          stackRef={stackRef}
+          intervals={intervals}
+          total={B}
+          covered={state.tally.covered}
+          domain={domain}
+          parameter={parameter}
+          parameterSymbol={target.symbolText}
+          width={width}
+          height={STACK_HEIGHT}
+          maxRows={STACK_ROWS}
+          axisLabel={sameUnits ? undefined : target.symbolText}
+          level={level.level}
+          levelNote={nominalNote}
+          fixedWidth={prepared.fixedWidth}
+          averageWidth={averageWidth}
+          showTrueValue={state.showTrueValue}
+          onShowTrueValue={controller.setShowTrueValue}
+          showExactLevel={state.showExactLevel}
+          onShowExactLevel={controller.setShowExactLevel}
+          exactLevel={exact}
+          exactLevelTex={EXACT_LEVEL_TEX}
+        />
 
         <AnimationOverlay
           controller={controller}
@@ -333,7 +301,7 @@ export function ConfidenceIntervalsView() {
             nuevo.
           </p>
           {note && <p>{note}</p>}
-          {asymptotic && (
+          {offersExactLevel && (
             <p>
               «Mostrar nivel exacto» agrega a la barra la probabilidad real de que este procedimiento contenga a p con
               el n y el p elegidos. Como el intervalo depende sólo del número de éxitos k, se calcula sin simular:

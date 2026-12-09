@@ -11,12 +11,12 @@ import type { TaskScheduler } from '../../components/animation/scheduler'
 import { adjustSampleSize } from '../../components/experiment/sampleSizes'
 import { type FrameState, ReplicaRunner, type RunState, type Speed } from '../../components/experiment/runner'
 import { type IntervalFamily, proceduresFor } from '../../core/intervals/catalog'
+import { addToTally, EMPTY_TALLY } from '../../core/intervals/accumulation'
 import { CONFIDENCE_LEVELS } from '../../core/intervals/levels'
 import { browserRandom, type RandomSource } from '../../core/random/random'
 import { sampleIID } from '../../core/sampling/sample'
 import { MAX_INTERVALS, OFFERED_PROCEDURES, PARAMETER_LIMITS } from './config'
 import {
-  addToTally,
   type Config,
   createInitialState,
   defaultModel,
@@ -110,7 +110,7 @@ export class IntervalsController {
     if (index === this.state.levelIndex || !CONFIDENCE_LEVELS[index]) return
     const { config, summaries } = this.state
     const prepared = prepare(config, index)
-    const tally = addToTally({ covered: 0, widthSum: 0 }, prepared, summaries, parameterOf(config))
+    const tally = addToTally(EMPTY_TALLY, prepared.compute, summaries, parameterOf(config))
     this.update({ levelIndex: index, prepared, tally })
   }
 
@@ -175,7 +175,7 @@ export class IntervalsController {
     this.update({
       ...run,
       summaries: s.summaries.concat(added),
-      tally: addToTally(s.tally, s.prepared, added, parameterOf(s.config)),
+      tally: addToTally(s.tally, s.prepared.compute, added, parameterOf(s.config)),
       lastCompleted: last,
     })
   }
@@ -219,5 +219,5 @@ export class IntervalsController {
 }
 
 function emptyResults(): Pick<IntervalsState, 'summaries' | 'tally' | 'lastCompleted'> {
-  return { summaries: [], tally: { covered: 0, widthSum: 0 }, lastCompleted: null }
+  return { summaries: [], tally: EMPTY_TALLY, lastCompleted: null }
 }
