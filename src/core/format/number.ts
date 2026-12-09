@@ -125,3 +125,17 @@ export function texNumber(x: number, options: FormatOptions = {}): string {
 function escapeTexNumber(s: string): string {
   return s.replace(/\./g, '{.}').replace(/,/g, '{,}')
 }
+
+/**
+ * Proporción como porcentaje es-AR con espacio fino duro antes de «%»
+ * (p. ej. 0,942 → «94,2 %»), con hasta `fractionDigits` decimales y sin ceros
+ * finales. Nunca muestra «100 %» ni «0 %» si la proporción no es exactamente 1 o 0.
+ */
+export function formatPercent(x: number, fractionDigits = 1): string {
+  if (Number.isNaN(x)) return '—'
+  const step = 10 ** -fractionDigits
+  let percent = x * 100
+  if (x > 0 && x < 1) percent = Math.min(Math.max(percent, step), 100 - step)
+  const text = formatter({ maximumFractionDigits: fractionDigits }).format(percent)
+  return `${typographicMinus(text)}\u00a0%`
+}

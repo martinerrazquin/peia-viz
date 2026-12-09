@@ -193,7 +193,8 @@
 
 .swatch-dot,
 .swatch-bar,
-.swatch-last {
+.swatch-last,
+.swatch-newest {
   stroke: none;
 }
 

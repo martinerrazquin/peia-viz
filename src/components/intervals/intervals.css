@@ -1,0 +1,204 @@
+/* Pila de intervalos y barra de cobertura (compartidas por VIS-02 y VIS-03). */
+
+/* ---------- Pila de intervalos ---------- */
+
+.interval-stack-plot {
+  position: relative;
+}
+
+.interval-row.is-covers .interval-segment,
+.interval-row.is-covers .interval-clip {
+  fill: var(--color-covers);
+}
+
+.interval-row.is-misses .interval-segment,
+.interval-row.is-misses .interval-clip,
+.interval-miss-mark {
+  fill: var(--color-misses);
+}
+
+/* Al cambiar el nivel, los segmentos se ensanchan o angostan (x y ancho como propiedades CSS de SVG 2). */
+.interval-segment {
+  transition:
+    x 220ms ease-out,
+    width 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interval-segment {
+    transition: none;
+  }
+}
+
+.interval-newest-arrow {
+  fill: var(--color-observation);
+}
+
+.interval-estimate-tick {
+  stroke: var(--color-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  paint-order: stroke;
+}
+
+.interval-hover-band {
+  fill: var(--color-surface-subtle);
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.interval-hit-area {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.interval-tooltip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transform: translate(-50%, calc(-100% - 8px));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  box-shadow: 0 2px 8px rgb(23 33 43 / 12%);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.interval-tooltip-title {
+  color: var(--color-text-secondary);
+}
+
+.interval-tooltip-status::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+
+.interval-tooltip-status.is-covers::before {
+  background: var(--color-covers);
+}
+
+.interval-tooltip-status.is-misses::before {
+  background: var(--color-misses);
+}
+
+.tone-covers {
+  fill: var(--color-covers);
+  stroke: none;
+}
+
+.tone-misses {
+  fill: var(--color-misses);
+  stroke: none;
+}
+
+/* ---------- Barra de cobertura ---------- */
+
+.coverage {
+  padding-top: var(--space-1);
+}
+
+.coverage-summary {
+  margin-bottom: 1.6rem; /* lugar para la etiqueta del nivel, encima de la barra */
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-level {
+  color: var(--color-text-secondary);
+}
+
+.coverage-track {
+  position: relative;
+  height: 16px;
+  margin-inline: 2px;
+}
+
+.coverage-fills {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-empty-track);
+}
+
+.coverage-track:not(.is-empty) .coverage-fills {
+  background: transparent;
+}
+
+.coverage-fill {
+  flex-basis: 0;
+  min-width: 2px;
+  transition: flex-grow var(--duration-ui) ease-out;
+}
+
+.coverage-fill.is-covers {
+  background: var(--color-covers);
+}
+
+.coverage-fill.is-misses {
+  background: var(--color-misses);
+}
+
+.coverage-marker {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 0;
+}
+
+.coverage-marker-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: var(--color-true-param);
+  box-shadow: 0 0 0 1.5px var(--color-bg);
+}
+
+.coverage-marker.is-reference .coverage-marker-line {
+  width: 0;
+  left: 0;
+  background: none;
+  box-shadow: none;
+  border-left: 2px dashed var(--color-true-param);
+}
+
+.coverage-marker-label {
+  position: absolute;
+  right: -1px;
+  padding-right: 6px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-marker.is-nominal .coverage-marker-label {
+  bottom: 100%;
+}
+
+.coverage-marker.is-reference .coverage-marker-label {
+  top: 100%;
+}
+
+.coverage:has(.is-reference) {
+  padding-bottom: 1.2rem;
+}
+
+/* El mensaje inicial puede cruzar la línea del parámetro: lleva fondo propio. */
+.interval-empty rect {
+  fill: var(--color-bg);
+}

@@ -1,9 +1,9 @@
-export type LegendSwatch = 'dot' | 'bar' | 'line' | 'dashed' | 'stem' | 'true-value' | 'last'
+export type LegendSwatch = 'dot' | 'bar' | 'line' | 'dashed' | 'stem' | 'true-value' | 'last' | 'miss' | 'newest'
 
 export interface LegendItem {
   swatch: LegendSwatch
   /** Clase de color (p. ej. 'accumulation', 'reference'). */
-  tone: 'population' | 'observation' | 'accumulation' | 'reference' | 'true-value'
+  tone: 'population' | 'observation' | 'accumulation' | 'reference' | 'true-value' | 'covers' | 'misses'
   label: string
 }
 
@@ -26,6 +26,13 @@ export function Legend({ items }: { items: readonly LegendItem[] }) {
             )}
             {item.swatch === 'true-value' && <line x1={11} x2={11} y1={0} y2={12} />}
             {item.swatch === 'last' && <path d="M 11 2 l -5 9 h 10 z" />}
+            {item.swatch === 'newest' && <path d="M 16 6 l -8 -5 v 10 z" />}
+            {item.swatch === 'miss' && (
+              <>
+                <rect x={1} y={4} width={14} height={4} rx={1.5} />
+                <rect x={17} y={4} width={4} height={4} />
+              </>
+            )}
           </svg>
           <span>{item.label}</span>
         </li>

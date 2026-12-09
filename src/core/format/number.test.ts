@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatInteger, formatNumber, texNumber } from './number'
+import { formatInteger, formatPercent, formatNumber, texNumber } from './number'
 
 describe('formatNumber', () => {
   it('usa coma decimal', () => {
@@ -50,5 +50,19 @@ describe('signo menos', () => {
     expect(formatNumber(-0.1853)).toBe('−0,1853')
     expect(texNumber(-0.1853)).toBe('-0{,}1853')
     expect(formatNumber(-2.5e-6)).toBe('−2,5 × 10⁻⁶')
+  })
+})
+
+describe('formatPercent', () => {
+  it('coma decimal, espacio duro y sin ceros finales', () => {
+    expect(formatPercent(0.942)).toBe('94,2 %')
+    expect(formatPercent(0.95)).toBe('95 %')
+    expect(formatPercent(0.975)).toBe('97,5 %')
+    expect(formatPercent(1)).toBe('100 %')
+    expect(formatPercent(0)).toBe('0 %')
+  })
+  it('no redondea a 100 % ni a 0 % lo que no lo es', () => {
+    expect(formatPercent(19_999 / 20_000)).toBe('99,9 %')
+    expect(formatPercent(1 / 20_000)).toBe('0,1 %')
   })
 })

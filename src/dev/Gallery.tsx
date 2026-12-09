@@ -15,6 +15,7 @@ import { PopulationPlot } from '../components/experiment/PopulationPlot'
 import { SamplePlot } from '../components/experiment/SamplePlot'
 import { SamplingDistributionPlot } from '../visualizations/sampling-distributions/plots/SamplingDistributionPlot'
 import { approximateReference, exactReference } from '../visualizations/sampling-distributions/theory/references'
+import { IntervalGallery } from './IntervalGallery'
 import './gallery.css'
 
 interface Case {
@@ -97,6 +98,8 @@ export default function Gallery() {
   return (
     <div ref={ref} className="gallery">
       <h1>Galería de revisión (sólo desarrollo)</h1>
+      <IntervalGallery />
+      <h2 className="gallery-section">Distribuciones muestrales (VIS-01)</h2>
       {cases.map((c, i) => (
         <GalleryCase key={c.title} c={c} width={width} seed={1000 + i} />
       ))}
