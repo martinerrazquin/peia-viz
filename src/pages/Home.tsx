@@ -42,6 +42,14 @@ const entries: Entry[] = [
       'Repetí un test con muchas muestras: con H₀ verdadera los rechazos son errores de tipo I; con H₀ falsa, ' +
       'su proporción estima la potencia.',
   },
+  {
+    href: routeHash['two-sample-tests'],
+    title: 'Tests para dos poblaciones',
+    topic: 'Tests de hipótesis',
+    description:
+      'Compará dos poblaciones con un test (Welch o proporciones) y mirá con qué frecuencia se rechaza H₀ ' +
+      'cuando las poblaciones son iguales y cuando difieren.',
+  },
 ]
 
 export function Home() {

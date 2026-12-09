@@ -82,3 +82,13 @@
   stroke: var(--color-bg);
   stroke-width: 1.5;
 }
+
+.test-name {
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+}
+
+/* Segunda línea de la fórmula (ν̂ o p̄, p-valor y decisión): reserva su alto aunque no haya réplica. */
+.test-decision {
+  min-height: 1.75rem;
+}

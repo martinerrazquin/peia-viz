@@ -7,6 +7,7 @@ describe('rutas', () => {
     expect(routeFor(routeHash['confidence-intervals'])).toBe('confidence-intervals')
     expect(routeFor(routeHash['two-sample-intervals'])).toBe('two-sample-intervals')
     expect(routeFor(routeHash['hypothesis-tests'])).toBe('hypothesis-tests')
+    expect(routeFor(routeHash['two-sample-tests'])).toBe('two-sample-tests')
     expect(routeFor('')).toBe('home')
     expect(routeFor('#/')).toBe('home')
     expect(routeFor('#/otra-cosa')).toBe('home')
