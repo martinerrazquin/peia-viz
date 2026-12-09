@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createManualClock } from '../../components/animation/clock'
 import { createManualScheduler } from '../../components/animation/scheduler'
 import { countingRandom, createSeededRandom } from '../../core/random/seeded'
-import { PHASE_MS } from './config'
+import { PHASE_MS } from '../../components/experiment/runner'
 import { SamplingController } from './controller'
 import { canStartBatch, canStep, displayedEstimate, displayedSample, isRunning } from './state'
 

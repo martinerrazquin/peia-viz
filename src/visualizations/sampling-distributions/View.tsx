@@ -1,11 +1,16 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Checkbox } from '../../components/controls/Checkbox'
 import { Select, type SelectOption } from '../../components/controls/Select'
-import { ActionButton, PlaybackControls } from '../../components/controls/PlaybackControls'
-import { RangeSlider } from '../../components/controls/RangeSlider'
 import { StepSlider } from '../../components/controls/StepSlider'
 import '../../components/controls/controls.css'
 import { Math as TeX } from '../../components/math/Math'
+import { ExperimentPlayback } from '../../components/experiment/ExperimentPlayback'
+import '../../components/experiment/experiment.css'
+import { populationGeometry } from '../../components/experiment/geometry'
+import { ParameterSliders } from '../../components/experiment/ParameterSliders'
+import { PopulationPlot } from '../../components/experiment/PopulationPlot'
+import { limitMessage, MAX_ANIMATED_OBSERVATIONS } from '../../components/experiment/runner'
+import { SamplePlot } from '../../components/experiment/SamplePlot'
 import { usePlotWidth } from '../../components/plots/usePlotWidth'
 import { distributions, type Family, familyOrder, withModel } from '../../core/distributions/registry'
 import { estimatorsFor, targets, trueValue } from '../../core/estimators/catalog'
@@ -13,14 +18,9 @@ import { spreadHint } from '../../core/estimators/spread'
 import { formatInteger, formatNumber, texNumber } from '../../core/format/number'
 import { estimatorDomain } from '../../core/plotting/domains'
 import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
-import { AGGREGATE_THRESHOLD, BATCH_SIZES, MAX_ANIMATED_OBSERVATIONS, MAX_ESTIMATES, sampleSizesFor, SPEEDS, type Speed } from './config'
-import { populationGeometry } from './plots/geometry'
-import { PopulationPlot } from './plots/PopulationPlot'
-import { SamplePlot } from './plots/SamplePlot'
+import { AGGREGATE_THRESHOLD, MAX_ESTIMATES, sampleSizesFor } from './config'
 import { SamplingDistributionPlot } from './plots/SamplingDistributionPlot'
 import {
-  canStartBatch,
-  canStep,
   displayedEstimate,
   displayedSample,
   estimatorOf,
@@ -30,7 +30,6 @@ import {
 } from './state'
 import { estimatorNote } from './texts'
 import { useSamplingController } from './useSamplingController'
-import './sampling-distributions.css'
 
 const familyOptions: SelectOption[] = familyOrder.map((f) => ({ value: f, label: distributions[f].name }))
 
@@ -86,25 +85,16 @@ export function SamplingDistributionsView() {
 
   // Anuncio para lectores de pantalla sólo al detenerse (vacío durante Play: sin anuncios continuos).
   const lastEstimate = state.lastCompleted?.estimate
-  const limitMessage = state.limitReached
-    ? `${state.limitNotice ? `${state.limitNotice} ` : ''}Se alcanzó el límite de ${formatInteger(MAX_ESTIMATES)} estimaciones. Reiniciá para continuar.`
-    : null
   const announcement =
     running || B === 0
       ? ''
       : [
           `Muestras generadas: ${formatInteger(B)}.`,
           lastEstimate !== undefined ? `Última estimación: ${formatNumber(lastEstimate)}.` : '',
-          limitMessage ?? '',
+          limitMessage(state, MAX_ESTIMATES, 'estimaciones') ?? '',
         ]
           .filter(Boolean)
           .join(' ')
-  const batch = state.batch
-  const playbackStatus = batch
-    ? state.paused
-      ? `Lote en pausa: ${formatInteger(batch.done)} de ${formatInteger(batch.total)}. «Reanudar» lo completa.`
-      : `Agregando muestras: ${formatInteger(batch.done)} de ${formatInteger(batch.total)}…`
-    : (limitMessage ?? undefined)
 
   const formulaTex = `${estimator.formulaTex} = ${estimate ? texNumber(estimate.value) : '\\text{—}'}`
   const markEstimateOnSample = target.sameUnitsAsX && estimate !== null && sample.length > 0
@@ -145,22 +135,7 @@ export function SamplingDistributionsView() {
               <TeX tex={withModel(config.model, (d, p) => d.texWithValues(p))} />
             </span>
             <div className="stage-controls">
-              {withModel(config.model, (d, params) =>
-                d.parameters.map((p) => (
-                  <RangeSlider
-                    key={p.id}
-                    id={`param-${p.id}`}
-                    symbolTex={p.symbolTex}
-                    label={p.label}
-                    value={params[p.id] as number}
-                    min={p.min}
-                    max={p.max}
-                    step={p.step}
-                    format={(v) => formatNumber(v)}
-                    onChange={(v) => controller.setParam(p.id, v)}
-                  />
-                )),
-              )}
+              <ParameterSliders model={config.model} onChange={controller.setParam} />
             </div>
           </div>
           <div ref={populationRef}>
@@ -290,29 +265,7 @@ export function SamplingDistributionsView() {
         />
       </div>
 
-      <div className="playback-bar">
-        <PlaybackControls
-          running={running}
-          paused={state.paused}
-          canPlay={!state.limitReached}
-          canStep={canStep(state)}
-          stepLabel="Una muestra"
-          onTogglePlay={controller.togglePlay}
-          onStep={controller.step}
-          onReset={controller.reset}
-          speeds={SPEEDS}
-          speed={state.speed}
-          onSpeed={(s) => controller.setSpeed(s as Speed)}
-          formatSpeed={(s) => `${formatNumber(s)}×`}
-          status={playbackStatus}
-        >
-          {BATCH_SIZES.map((size) => (
-            <ActionButton key={size} onClick={() => controller.addBatch(size)} disabled={!canStartBatch(state)}>
-              +{formatInteger(size)} muestras
-            </ActionButton>
-          ))}
-        </PlaybackControls>
-      </div>
+      <ExperimentPlayback run={state} actions={controller} maxResults={MAX_ESTIMATES} resultNoun="estimaciones" />
       <p className="visually-hidden" aria-live="polite">
         {announcement}
       </p>

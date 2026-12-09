@@ -1,13 +1,14 @@
 /**
- * Geometría compartida entre los gráficos de VIS-01 y la capa de animación
+ * Geometría compartida entre los gráficos de población y muestra y la capa de animación
  * (las partículas parten de la curva poblacional y aterrizan donde queda cada
  * punto de la muestra).
  */
-import { makeLayout } from '../../../components/plots/layout'
-import { type PopulationModel, withModel } from '../../../core/distributions/registry'
-import type { Domain } from '../../../core/plotting/domains'
-import { layoutSample, type SampleLayout } from '../../../core/plotting/sampleLayout'
-import { densityGrid, niceUpper } from '../../../core/plotting/scales'
+import { makeLayout } from '../plots/layout'
+import { type PopulationModel, withModel } from '../../core/distributions/registry'
+import type { Domain } from '../../core/plotting/domains'
+import { layoutSample, type SampleLayout } from '../../core/plotting/sampleLayout'
+import { densityGrid, niceUpper } from '../../core/plotting/scales'
+import { MAX_ANIMATED_OBSERVATIONS } from './runner'
 
 export interface PopulationGeometry {
   isPmf: boolean
@@ -47,3 +48,8 @@ export function sampleLayoutFor(
   return layoutSample({ xs, values: observations, innerHeight, discrete })
 }
 
+/** Índices animados: todos si n ≤ 40; si no, 40 observaciones reales repartidas en la muestra. */
+export function animatedIndices(n: number): number[] {
+  if (n <= MAX_ANIMATED_OBSERVATIONS) return Array.from({ length: n }, (_, i) => i)
+  return Array.from({ length: MAX_ANIMATED_OBSERVATIONS }, (_, j) => Math.floor((j * n) / MAX_ANIMATED_OBSERVATIONS))
+}

@@ -1,3 +1,5 @@
+/* Estructura común de las vistas de muestreo repetido: etapas alineadas, barra de ejecución, capa de animación y explicación. */
+
 .vis-header {
   margin-bottom: var(--space-4);
 }

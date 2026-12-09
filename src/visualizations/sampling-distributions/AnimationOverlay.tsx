@@ -1,34 +1,27 @@
 /**
- * Capa de animación sobre la columna de gráficos. Dibuja sólo observaciones
- * reales de la réplica en curso (nunca puntos tomados de la curva) y la
- * estimación como un objeto nuevo que viaja al gráfico inferior.
+ * Capa de animación de VIS-01 sobre la columna de gráficos: las partículas de
+ * muestreo (compartidas) y la estimación como un objeto nuevo que viaja al
+ * gráfico inferior.
  */
-import { scaleLinear } from 'd3-scale'
 import { easeCubicInOut } from 'd3-ease'
+import type { PopulationGeometry } from '../../components/experiment/geometry'
+import { type SamplingGeometry, SamplingParticles } from '../../components/experiment/SamplingParticles'
+import { useRunnerFrame } from '../../components/experiment/useRunnerFrame'
 import { makeLayout, PLOT_MARGIN } from '../../components/plots/layout'
 import type { Domain } from '../../core/plotting/domains'
-import { MAX_ANIMATED_OBSERVATIONS } from './config'
 import type { SamplingController } from './controller'
-import { type PopulationGeometry, sampleLayoutFor } from './plots/geometry'
-import type { PendingReplica } from './state'
-import { useFrame } from './useSamplingController'
+import type { SamplingState } from './state'
 
-export interface OverlayGeometry {
-  width: number
-  /** Desplazamiento vertical (px) de cada gráfico dentro de la columna. */
-  populationTop: number
-  sampleTop: number
+export interface OverlayGeometry extends SamplingGeometry {
   distributionTop: number
   /** Centro vertical del valor junto a la fórmula. */
   formulaY: number
-  populationHeight: number
-  sampleHeight: number
   distributionHeight: number
 }
 
 interface AnimationOverlayProps {
   controller: SamplingController
-  pending: PendingReplica | null
+  pending: SamplingState['pending']
   geometry: OverlayGeometry | null
   populationDomain: Domain
   estimatorDomain: Domain
@@ -37,15 +30,6 @@ interface AnimationOverlayProps {
   sameUnits: boolean
   reducedMotion: boolean
 }
-
-/** Índices animados: todos si n ≤ 40; si no, 40 observaciones reales repartidas en la muestra. */
-function animatedIndices(n: number): number[] {
-  if (n <= MAX_ANIMATED_OBSERVATIONS) return Array.from({ length: n }, (_, i) => i)
-  return Array.from({ length: MAX_ANIMATED_OBSERVATIONS }, (_, j) => Math.floor((j * n) / MAX_ANIMATED_OBSERVATIONS))
-}
-
-const STAGGER = 0.45
-const TRAVEL = 0.55
 
 export function AnimationOverlay({
   controller,
@@ -58,38 +42,30 @@ export function AnimationOverlay({
   sameUnits,
   reducedMotion,
 }: AnimationOverlayProps) {
-  const frame = useFrame(controller)
+  const frame = useRunnerFrame(controller)
   if (!frame || !pending || !geometry || reducedMotion) return null
   const g = geometry
-  const popLayout = makeLayout(g.width, g.populationHeight, populationDomain)
-  const yPop = scaleLinear().domain([0, population.yTop]).range([popLayout.innerHeight, 0])
-  const n = pending.observations.length
+  const svg = (children: React.ReactNode) => (
+    <svg className="animation-overlay" width={g.width} height={g.distributionTop + g.distributionHeight} aria-hidden="true">
+      {children}
+    </svg>
+  )
 
   if (frame.phase === 'sampling') {
-    const sample = sampleLayoutFor(populationDomain, pending.observations, discrete, g.width, g.sampleHeight)
-    const radius = sample.mode === 'dots' ? sample.radius : 3
-    const indices = animatedIndices(n)
-    const m = indices.length
-    return (
-      <svg className="animation-overlay" width={g.width} height={g.distributionTop + g.distributionHeight} aria-hidden="true">
-        {indices.map((i, j) => {
-          const end = sample.positions[i]
-          if (!end) return null // fuera del eje: se cuenta en la marca de desborde
-          const t = Math.min(1, Math.max(0, (frame.progress - (STAGGER * j) / m) / TRAVEL))
-          if (t <= 0) return null
-          const v = pending.observations[i] as number
-          const height = population.isPmf ? population.density(v) : Math.min(population.density(v), population.yTop)
-          const startY = g.populationTop + PLOT_MARGIN.top + yPop(height)
-          const endY = g.sampleTop + PLOT_MARGIN.top + end.cy
-          const cx = PLOT_MARGIN.left + end.cx // x se conserva: misma escala en población y muestra
-          const cy = startY + (endY - startY) * easeCubicInOut(t)
-          return <circle key={i} className="particle" cx={cx} cy={cy} r={radius} />
-        })}
-      </svg>
+    return svg(
+      <SamplingParticles
+        progress={frame.progress}
+        observations={pending.observations}
+        geometry={g}
+        domain={populationDomain}
+        population={population}
+        discrete={discrete}
+      />,
     )
   }
 
   if (frame.phase === 'accumulating') {
+    const popLayout = makeLayout(g.width, g.populationHeight, populationDomain)
     const distLayout = makeLayout(g.width, g.distributionHeight, estimatorDomain)
     const clampX = (px: number, range: number) => Math.min(range, Math.max(0, px))
     const endX = PLOT_MARGIN.left + clampX(distLayout.x(pending.estimate), distLayout.innerWidth)
@@ -99,11 +75,7 @@ export function AnimationOverlay({
     const startX = sameUnits ? PLOT_MARGIN.left + clampX(popLayout.x(pending.estimate), popLayout.innerWidth) : endX
     const startY = sameUnits ? g.sampleTop + PLOT_MARGIN.top + makeLayout(g.width, g.sampleHeight, populationDomain).innerHeight : g.formulaY
     const t = easeCubicInOut(frame.progress)
-    return (
-      <svg className="animation-overlay" width={g.width} height={g.distributionTop + g.distributionHeight} aria-hidden="true">
-        <circle className="moving-estimate" cx={startX + (endX - startX) * t} cy={startY + (endY - startY) * t} r={5} />
-      </svg>
-    )
+    return svg(<circle className="moving-estimate" cx={startX + (endX - startX) * t} cy={startY + (endY - startY) * t} r={5} />)
   }
   return null
 }

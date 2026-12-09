@@ -1,14 +1,15 @@
 /**
  * Estado de VIS-01 y selectores puros. El estado cambia sólo en eventos
  * discretos (acciones, cambios de fase, réplicas completadas); el progreso
- * dentro de una fase vive aparte (ver `FrameState`) para no re-renderizar
+ * dentro de una fase lo publica el motor aparte (ver `FrameState` en runner.ts) para no re-renderizar
  * toda la vista en cada cuadro.
  */
 import { defaultParams } from '../../core/distributions/types'
 import { distributions, type Family, type PopulationModel } from '../../core/distributions/registry'
 import { type EstimatorDefinition, estimatorsFor, findEstimator, targets } from '../../core/estimators/catalog'
 import { type AxesState, computeAxes } from '../../core/plotting/domains'
-import { DEFAULT_N, type Phase, type Speed } from './config'
+import type { RunState } from '../../components/experiment/runner'
+import { DEFAULT_N } from './config'
 import { approximateReference, exactReference } from './theory/references'
 
 export interface Config {
@@ -25,58 +26,25 @@ export interface Replica {
   key: number | null
 }
 
-export interface PendingReplica extends Replica {
-  phase: Phase
-}
-
-/** idle: en reposo; step: completar una réplica y detenerse; play: ciclos continuos; batch: lote sin animación. */
-export type RunMode = 'idle' | 'step' | 'play' | 'batch'
-
-/** Lote en curso o pausado. */
-export interface BatchProgress {
-  /** Réplicas pedidas (+100 / +1000). */
-  requested: number
-  /** Réplicas que se harán (puede ser menor si se alcanza el límite de B). */
-  total: number
-  /** Réplicas ya incorporadas. */
-  done: number
-}
-
-export interface SamplingState {
+/**
+ * Estado de VIS-01: configuración, resultados y preferencias de vista, más el
+ * estado de ejecución del motor de réplicas (aplanado).
+ */
+export interface SamplingState extends RunState<Replica> {
   config: Config
-  /** Cambia con cada reinicio o cambio de configuración: invalida trabajo pendiente. */
-  runId: number
   /** Estimaciones completadas (B = estimates.length), en orden de llegada. */
   estimates: readonly number[]
   /** Claves de retícula alineadas con `estimates` (sólo estimadores en retícula). */
   keys: readonly number[]
   /** Última réplica completada (muestra y estimación confirmadas). */
   lastCompleted: Replica | null
-  /** Réplica en curso (resultado provisional, todavía no incorporado). */
-  pending: PendingReplica | null
-  mode: RunMode
-  paused: boolean
-  /** Lote activo (también si está pausado). */
-  batch: BatchProgress | null
-  /** Aviso cuando un lote se recortó por el límite de B. */
-  limitNotice: string | null
-  speed: Speed
   showTheory: boolean
   showApproximation: boolean
   /** Línea del parámetro verdadero (preferencia de vista: se conserva en todos los cambios). */
   showTrueValue: boolean
   axes: AxesState
-  limitReached: boolean
   /** Aviso junto al control de n (p. ej. ajuste por mínimo del estimador). */
   sampleSizeNotice: string | null
-  reducedMotion: boolean
-}
-
-/** Progreso de la fase actual (cambia en cada cuadro). */
-export interface FrameState {
-  phase: Phase
-  /** 0–1 dentro de la fase. */
-  progress: number
 }
 
 export function estimatorOf(config: Config): EstimatorDefinition {
@@ -107,36 +75,25 @@ export function initialConfig(): Config {
   return { model, estimatorId: (estimatorsFor('normal')[0] as EstimatorDefinition).id, n: DEFAULT_N }
 }
 
-export function createInitialState(reducedMotion = false): SamplingState {
+export function createInitialState(run: RunState<Replica>): SamplingState {
   const config = initialConfig()
   return {
+    ...run,
     config,
-    runId: 0,
     estimates: [],
     keys: [],
     lastCompleted: null,
-    pending: null,
-    mode: 'idle',
-    paused: false,
-    batch: null,
-    limitNotice: null,
-    speed: 1,
     showTheory: false,
     showApproximation: false,
     showTrueValue: true,
     axes: axesFor(null, config),
-    limitReached: false,
     sampleSizeNotice: null,
-    reducedMotion,
   }
 }
 
 // ---------- Selectores ----------
 
-/** ¿Hay ejecución avanzando (no pausada)? */
-export function isRunning(s: SamplingState): boolean {
-  return s.mode !== 'idle' && !s.paused
-}
+export { canStartBatch, canStep, isRunning } from '../../components/experiment/runner'
 
 export function references(s: SamplingState) {
   const estimator = estimatorOf(s.config)
@@ -144,17 +101,6 @@ export function references(s: SamplingState) {
     exact: exactReference(s.config.model, estimator, s.config.n),
     approximation: approximateReference(s.config.model, estimator, s.config.n),
   }
-}
-
-/** ¿Se puede iniciar un lote? Sólo desde reposo, sin réplica ni lote pendiente. */
-export function canStartBatch(s: SamplingState): boolean {
-  return s.mode === 'idle' && s.pending === null && s.batch === null && !s.limitReached
-}
-
-/** ¿Se puede pedir «Una muestra»? No durante Play continuo ni durante un lote (aunque esté pausado). */
-export function canStep(s: SamplingState): boolean {
-  if (s.limitReached || s.batch !== null) return false
-  return !(s.mode !== 'idle' && !s.paused)
 }
 
 /** ¿Existe aproximación TCL para el estimador (aunque esté deshabilitada por p ∈ {0, 1})? */

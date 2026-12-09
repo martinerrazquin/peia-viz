@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { SamplingController } from './controller'
-import type { FrameState, SamplingState } from './state'
+import type { SamplingState } from './state'
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -20,9 +20,4 @@ export function useSamplingController(): { controller: SamplingController; state
   }, [controller])
   const state = useSyncExternalStore(controller.subscribe, controller.getState)
   return { controller, state }
-}
-
-/** Progreso de la animación (sólo lo usan los componentes que se mueven en cada cuadro). */
-export function useFrame(controller: SamplingController): FrameState | null {
-  return useSyncExternalStore(controller.subscribeFrame, controller.getFrame)
 }
