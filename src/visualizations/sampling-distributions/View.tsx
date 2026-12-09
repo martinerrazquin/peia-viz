@@ -1,3 +1,4 @@
+import { BATCH_REFRESH_MS, useThrottledWhile } from '../../components/experiment/useThrottledWhile'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Checkbox } from '../../components/controls/Checkbox'
 import { Select, type SelectOption } from '../../components/controls/Select'
@@ -54,8 +55,11 @@ export function SamplingDistributionsView() {
   const refs = useMemo(() => references(state), [state.config]) // eslint-disable-line react-hooks/exhaustive-deps
   const popGeometry = useMemo(() => populationGeometry(config.model, state.axes.population), [config.model, state.axes.population])
   const estDomain = estimatorDomain(state.axes)
-  const sample = displayedSample(state)
-  const estimate = displayedEstimate(state)
+  // Durante un lote, la muestra y la fórmula se refrescan a lo sumo 4 veces por segundo: con n grande,
+  // redibujarlas en cada bloque traba la página y no se alcanzan a leer.
+  const inBatch = state.batch !== null
+  const sample = useThrottledWhile(displayedSample(state), inBatch, BATCH_REFRESH_MS)
+  const estimate = useThrottledWhile(displayedEstimate(state), inBatch, BATCH_REFRESH_MS)
   const B = state.estimates.length
   const running = isRunning(state)
   const phase = state.pending?.phase ?? null

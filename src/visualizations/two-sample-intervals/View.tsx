@@ -9,7 +9,7 @@ import { ParameterSliders } from '../../components/experiment/ParameterSliders'
 import { PopulationPlot } from '../../components/experiment/PopulationPlot'
 import { limitMessage, MAX_ANIMATED_OBSERVATIONS } from '../../components/experiment/runner'
 import { SamplePlot } from '../../components/experiment/SamplePlot'
-import { useThrottledWhile } from '../../components/experiment/useThrottledWhile'
+import { BATCH_REFRESH_MS, useThrottledWhile } from '../../components/experiment/useThrottledWhile'
 import { sampleSizesFor } from '../../components/experiment/sampleSizes'
 import { IntervalResults } from '../../components/intervals/IntervalResults'
 import '../../components/intervals/intervals.css'
@@ -49,7 +49,6 @@ const SAMPLE_HEIGHT = 92
 const STACK_HEIGHT = 330
 const LEVELS = CONFIDENCE_LEVELS.map((l) => l.level)
 const POPULATIONS: readonly PopulationIndex[] = [0, 1]
-const BATCH_REFRESH_MS = 250
 
 /** VIS-03 · Intervalos de confianza para dos poblaciones. */
 export function TwoSampleIntervalsView() {

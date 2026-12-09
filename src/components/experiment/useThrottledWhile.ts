@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
+/** Refresco de la muestra y la fórmula durante un lote: 4 veces por segundo. */
+export const BATCH_REFRESH_MS = 250
+
 /**
  * Devuelve `value` tal cual cuando `active` es false. Mientras `active` es
  * true (p. ej. durante un lote), lo actualiza a lo sumo cada `intervalMs`:

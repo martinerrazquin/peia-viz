@@ -9,6 +9,7 @@ import { ParameterSliders } from '../../components/experiment/ParameterSliders'
 import { PopulationPlot } from '../../components/experiment/PopulationPlot'
 import { limitMessage, MAX_ANIMATED_OBSERVATIONS } from '../../components/experiment/runner'
 import { SamplePlot } from '../../components/experiment/SamplePlot'
+import { BATCH_REFRESH_MS, useThrottledWhile } from '../../components/experiment/useThrottledWhile'
 import { sampleSizesFor } from '../../components/experiment/sampleSizes'
 import { IntervalResults } from '../../components/intervals/IntervalResults'
 import { Math as TeX } from '../../components/math/Math'
@@ -69,8 +70,11 @@ export function ConfidenceIntervalsView() {
   const B = state.summaries.length
   const running = isRunning(state)
   const phase = state.pending?.phase ?? null
-  const sample = displayedSample(state)
-  const shown = displayedReplica(state)
+  // Durante un lote, la muestra y la fórmula se refrescan a lo sumo 4 veces por segundo: con n grande,
+  // redibujarlas en cada bloque traba la página y no se alcanzan a leer.
+  const inBatch = state.batch !== null
+  const sample = useThrottledWhile(displayedSample(state), inBatch, BATCH_REFRESH_MS)
+  const shown = useThrottledWhile(displayedReplica(state), inBatch, BATCH_REFRESH_MS)
   const intervals = useMemo(() => stackIntervals(state), [state.summaries, state.prepared]) // eslint-disable-line react-hooks/exhaustive-deps
   const popGeometry = useMemo(
     () => populationGeometry(config.model, state.populationDomain),
