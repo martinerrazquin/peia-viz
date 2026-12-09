@@ -5,16 +5,13 @@ import '../../components/controls/controls.css'
 import { ExperimentPlayback } from '../../components/experiment/ExperimentPlayback'
 import '../../components/experiment/experiment.css'
 import { populationGeometry } from '../../components/experiment/geometry'
-import { ParameterSliders } from '../../components/experiment/ParameterSliders'
-import { PopulationPlot } from '../../components/experiment/PopulationPlot'
-import { limitMessage, MAX_ANIMATED_OBSERVATIONS } from '../../components/experiment/runner'
-import { SamplePlot } from '../../components/experiment/SamplePlot'
+import { PopulationSampleStages } from '../../components/experiment/PopulationSampleStages'
+import { limitMessage } from '../../components/experiment/runner'
 import { BATCH_REFRESH_MS, useThrottledWhile } from '../../components/experiment/useThrottledWhile'
-import { sampleSizesFor } from '../../components/experiment/sampleSizes'
 import { IntervalResults } from '../../components/intervals/IntervalResults'
 import { Math as TeX } from '../../components/math/Math'
 import { usePlotWidth } from '../../components/plots/usePlotWidth'
-import { distributions, withModel } from '../../core/distributions/registry'
+import { distributions } from '../../core/distributions/registry'
 import { targets } from '../../core/estimators/catalog'
 import { formatInteger, formatNumber, formatPercent } from '../../core/format/number'
 import { type IntervalFamily, intervalFamilies, proceduresFor } from '../../core/intervals/catalog'
@@ -154,61 +151,31 @@ export function ConfidenceIntervalsView() {
       </div>
 
       <div className="vis-column" ref={columnRef}>
-        {/* 1 · Población */}
-        <section className="stage" aria-labelledby="stage-population">
-          <div className="stage-head">
-            <h2 id="stage-population">Población</h2>
-            <span className="stage-formula">
-              <TeX tex={withModel(config.model, (d, p) => d.texWithValues(p))} />
-            </span>
-            <div className="stage-controls">
-              <ParameterSliders model={config.model} onChange={controller.setParam} limits={PARAMETER_LIMITS} />
-            </div>
-          </div>
-          <div ref={populationRef}>
-            <PopulationPlot model={config.model} domain={state.populationDomain} width={width} height={POPULATION_HEIGHT} />
-          </div>
-        </section>
-
-        {/* 2 · Muestra */}
-        <section className="stage" aria-labelledby="stage-sample">
-          <div className="stage-head">
-            <h2 id="stage-sample">Muestra actual</h2>
-            <div className="stage-controls">
-              <StepSlider
-                id="sample-size"
-                symbolTex="n"
-                label="Tamaño muestral n"
-                values={sampleSizesFor(procedure.minN)}
-                value={config.n}
-                format={(v) => formatInteger(v)}
-                onChange={controller.setN}
-              />
-              {state.sampleSizeNotice && <span className="control-hint">{state.sampleSizeNotice}</span>}
-            </div>
-          </div>
-          <div ref={sampleRef}>
-            <SamplePlot
-              domain={state.populationDomain}
-              observations={sample}
-              discrete={def.measure === 'pmf'}
-              width={width}
-              height={SAMPLE_HEIGHT}
-              estimateMarker={
-                sameUnits && estimateForMarker !== undefined && sample.length > 0
-                  ? { value: estimateForMarker, label: procedure.estimateSymbol }
-                  : null
-              }
-              emptyMessage={B === 0 && !state.pending ? 'Generá una muestra para comenzar' : undefined}
-            />
-          </div>
-          {config.n > MAX_ANIMATED_OBSERVATIONS && !state.reducedMotion && (
-            <p className="plot-caption">
-              La animación muestra {MAX_ANIMATED_OBSERVATIONS} de las {formatInteger(config.n)} observaciones; el resto
-              se incorpora sin animar. El cálculo usa siempre las {formatInteger(config.n)}.
-            </p>
-          )}
-        </section>
+        {/* 1 y 2 · Población y muestra */}
+        <PopulationSampleStages
+          model={config.model}
+          domain={state.populationDomain}
+          width={width}
+          populationHeight={POPULATION_HEIGHT}
+          sampleHeight={SAMPLE_HEIGHT}
+          populationRef={populationRef}
+          sampleRef={sampleRef}
+          onParam={controller.setParam}
+          limits={PARAMETER_LIMITS}
+          n={config.n}
+          minN={procedure.minN}
+          onN={controller.setN}
+          sampleSizeNotice={state.sampleSizeNotice}
+          observations={sample}
+          discrete={def.measure === 'pmf'}
+          estimateMarker={
+            sameUnits && estimateForMarker !== undefined && sample.length > 0
+              ? { value: estimateForMarker, label: procedure.estimateSymbol }
+              : null
+          }
+          emptyMessage={B === 0 && !state.pending ? 'Generá una muestra para comenzar' : undefined}
+          showAnimationCaption={!state.reducedMotion}
+        />
 
         {/* 3 · Procedimiento, nivel e intervalo de la muestra */}
         <section

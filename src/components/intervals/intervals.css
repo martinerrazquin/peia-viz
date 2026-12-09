@@ -186,6 +186,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.coverage-marker.is-left-half .coverage-marker-label {
+  right: auto;
+  left: -1px;
+  padding-right: 0;
+  padding-left: 6px;
+}
+
 .coverage-marker.is-nominal .coverage-marker-label {
   bottom: 100%;
 }
