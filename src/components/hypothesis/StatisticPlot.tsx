@@ -67,8 +67,20 @@ export function StatisticPlot({
   )
 
   // Escala vertical común (densidad) para la curva bajo H₀ y los datos.
-  const grid = useMemo(() => densityGrid(domain, nullDensity.support, 400), [domain, nullDensity.support])
-  const nullPeak = useMemo(() => Math.max(...grid.map((v) => nullDensity.density(v)).filter(Number.isFinite)), [grid, nullDensity])
+  const grid = useMemo(
+    () => densityGrid(domain, nullDensity.support, 400, nullDensity.unboundedAt),
+    [domain, nullDensity.support, nullDensity.unboundedAt],
+  )
+  // Pico de la curva sobre una grilla uniforme (sin el punto no acotado, como en VIS-01).
+  const nullPeak = useMemo(() => {
+    let peak = 0
+    for (const v of densityGrid(domain, nullDensity.support, 400)) {
+      if (v === nullDensity.unboundedAt) continue
+      const d = nullDensity.density(v)
+      if (Number.isFinite(d)) peak = Math.max(peak, d)
+    }
+    return peak
+  }, [domain, nullDensity])
   const marksTop = marks.kind === 'empty' ? 0 : marks.top
   const yTop = niceUpper(Math.max(marksTop, nullPeak))
   const y = scaleLinear().domain([0, yTop]).range([innerHeight, 0])
@@ -81,8 +93,11 @@ export function StatisticPlot({
     const path = area<number>()
       .x((v) => x(v))
       .y0(y(0))
-      .y1((v) => y(Math.min(yTop, nullDensity.density(v))))
-    return pieces.map(([a, b]) => path(grid.filter((v) => v >= a && v <= b).concat([]).sort((p, q) => p - q)) ?? '')
+      .y1((v) => {
+        const d = nullDensity.density(v)
+        return y(Number.isFinite(d) ? Math.min(yTop, d) : yTop)
+      })
+    return pieces.map(([a, b]) => path([a, ...grid.filter((v) => v > a && v < b), b]) ?? '')
   }, [region, domain, grid, x, y, yTop, nullDensity])
 
   const rejects = (v: number) => inRegion(region, v)
@@ -147,7 +162,14 @@ export function StatisticPlot({
             />
           ))}
 
-        <DensityCurve x={x} y={y} density={nullDensity.density} support={nullDensity.support} variant="reference" />
+        <DensityCurve
+          x={x}
+          y={y}
+          density={nullDensity.density}
+          support={nullDensity.support}
+          unboundedAt={nullDensity.unboundedAt}
+          variant="reference"
+        />
 
         {[region.lower, region.upper].map((c, i) =>
           c === null || c < domain[0] || c > domain[1] ? null : (

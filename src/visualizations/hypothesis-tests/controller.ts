@@ -146,7 +146,8 @@ export class TestsController {
     const test = testsFor(family).find((t) => OFFERED_TESTS.has(t.id))
     if (!test) return
     const next: Config = { model: defaultModel(family), testId: test.id, n: config.n }
-    this.applyAdjusted(next, { ...defaultSettings(next), alphaIndex: settings.alphaIndex }, true)
+    const kept = { alphaIndex: settings.alphaIndex, alternative: settings.alternative }
+    this.applyAdjusted(next, { ...defaultSettings(next), ...kept }, true)
   }
 
   // ---------- Interno ----------

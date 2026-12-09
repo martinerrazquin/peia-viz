@@ -6,8 +6,8 @@ export const DEFAULT_N = 10
 export const DEFAULT_TEST = 't-test'
 export const MAX_TESTS = MAX_RESULTS
 
-/** Tests ofrecidos (la etapa 4 suma z, χ² y la proporción). */
-export const OFFERED_TESTS: ReadonlySet<string> = new Set(['t-test'])
+/** Tests ofrecidos. */
+export const OFFERED_TESTS: ReadonlySet<string> = new Set(['z-test', 't-test', 'chi2-test', 'score-test'])
 
 /** p se limita a [0,01; 0,99], igual que en los IC. */
 export const PARAMETER_LIMITS: Readonly<Record<string, { min: number; max: number }>> = {

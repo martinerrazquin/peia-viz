@@ -30,6 +30,7 @@ import {
   alphaOf,
   displayedReplica,
   displayedSample,
+  exactProbabilityLabel,
   exactRejectionProbability,
   isRunning,
   nullIsTrue,
@@ -37,6 +38,7 @@ import {
   offersExactProbability,
   parameterOf,
   sameUnitsAsX,
+  statisticBinsOf,
   testOf,
 } from './state'
 import { testNote } from './texts'
@@ -79,6 +81,7 @@ export function HypothesisTestsView() {
   const shown = useThrottledWhile(displayedReplica(state), inBatch, BATCH_REFRESH_MS)
   const statisticSymbol = STATISTIC_TEXT[test.statisticTex] ?? test.statisticTex
   const nullDensity = useMemo(() => nullDensityOf(prepared.nullDistribution), [prepared.nullDistribution])
+  const bins = useMemo(() => statisticBinsOf(config, settings), [config, settings])
   const popGeometry = useMemo(() => populationGeometry(config.model, state.populationDomain), [config.model, state.populationDomain])
   const pendingStatistic = state.pending ? prepared.statistic(state.pending.stats) : null
   const h0True = nullIsTrue(config, settings)
@@ -126,7 +129,7 @@ export function HypothesisTestsView() {
   const alphaText = formatPercent(alpha).replace(' ', '\\,').replace('%', '\\%')
   const formula = statisticTex(config.testId, prepared, shown?.replica.stats ?? null, sigma, alphaText)
   const exact = offersExactProbability(state) && state.showExactProbability ? exactRejectionProbability(state) : null
-  const exactLabel = h0True ? (test.levelKind === 'exact' ? 'P(rechazar)' : 'nivel exacto') : 'potencia'
+  const exactLabel = exactProbabilityLabel(config, settings)
   const note = testNote(config.testId)
   const sameUnits = sameUnitsAsX(config)
 
@@ -230,6 +233,7 @@ export function HypothesisTestsView() {
               nullDensity={nullDensity}
               region={prepared.region}
               statisticSymbol={statisticSymbol}
+              bins={bins}
               width={width}
               height={PLOT_HEIGHT}
             />

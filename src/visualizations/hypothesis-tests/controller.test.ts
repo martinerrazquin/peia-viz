@@ -7,7 +7,13 @@ import { summarizeNormal } from '../../core/intervals/normalProcedures'
 import { countingRandom, createSeededRandom } from '../../core/random/seeded'
 import { TestsController } from './controller'
 import { hypothesesTex, statisticTex } from './formulas'
-import { exactRejectionProbability, nullIsTrue, offersExactProbability } from './state'
+import {
+  exactProbabilityLabel,
+  exactRejectionProbability,
+  nullIsTrue,
+  offersExactProbability,
+  statisticBinsOf,
+} from './state'
 
 const REPLICA_MS = Object.values(PHASE_MS).reduce((a, b) => a + b, 0)
 
@@ -132,5 +138,58 @@ describe('fórmulas', () => {
     expect(tex).toContain('p\\text{-valor} = 0{,}1483')
     expect(tex).toContain('\\text{no se rechaza } H_0')
     expect(statisticTex('t-test', prepared, null, 2, '5\\,\\%')).toContain('\\text{—}')
+  })
+})
+
+describe('catálogo', () => {
+  it('χ²: H₀ pasa a σ² = 4 (verdadera con σ = 2), eje desde 0, n mínimo 2', () => {
+    const { c } = setup()
+    c.setTest('chi2-test')
+    const s = c.getState()
+    expect(s.settings.nullValue).toBe(4)
+    expect(nullIsTrue(s.config, s.settings)).toBe(true)
+    expect(s.statisticDomain[0]).toBe(0)
+    expect(offersExactProbability(s)).toBe(false)
+    expect(exactProbabilityLabel(s.config, s.settings)).toBe('nivel exacto')
+  })
+
+  it('z conserva μ₀ (mismo parámetro) y admite n = 1', () => {
+    const { c } = setup()
+    c.setNullValue(0.5)
+    c.setTest('z-test')
+    expect(c.getState().settings.nullValue).toBe(0.5)
+    c.setN(1)
+    expect(c.getState().config.n).toBe(1)
+  })
+
+  it('Bernoulli: test score, conserva α y H₁; nivel exacto con n = 20 y p₀ = 0,5 es 4,14 %', () => {
+    const { c, scheduler } = setup()
+    c.setAlternative('less')
+    c.setFamily('bernoulli')
+    let s = c.getState()
+    expect(s.config.testId).toBe('score-test')
+    expect(s.settings).toMatchObject({ alphaIndex: 1, alternative: 'less', nullValue: 0.5 })
+    expect(exactProbabilityLabel(s.config, s.settings)).toBe('potencia')
+    c.setAlternative('two-sided')
+    c.setParam('p', 0.5)
+    c.setN(20)
+    s = c.getState()
+    expect(offersExactProbability(s)).toBe(true)
+    expect(exactProbabilityLabel(s.config, s.settings)).toBe('nivel exacto')
+    expect(exactRejectionProbability(s)).toBeCloseTo(0.0414, 4)
+    // Un bin por valor posible: cada estadístico cae en el centro de su bin.
+    runBatch(c, scheduler, 200)
+    const bins = statisticBinsOf(c.getState().config, c.getState().settings)
+    if (!bins) throw new Error('faltan los bins')
+    for (const z of c.getState().statistics) {
+      const offset = (z - bins.origin) / bins.width
+      expect(Math.abs(offset - Math.floor(offset) - 0.5)).toBeLessThan(1e-9)
+    }
+  })
+
+  it('unilateral dentro de H₀ compuesta: el rótulo es P(rechazar)', () => {
+    const { c } = setup()
+    c.setAlternative('less')
+    expect(exactProbabilityLabel(c.getState().config, c.getState().settings)).toBe('P(rechazar)')
   })
 })

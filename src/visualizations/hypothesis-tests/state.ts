@@ -8,6 +8,8 @@ import { defaultParams } from '../../core/distributions/types'
 import { distributions, type PopulationModel } from '../../core/distributions/registry'
 import { targets, trueValue } from '../../core/estimators/catalog'
 import { type AnyTestProcedure, findTest, type TestFamily } from '../../core/hypothesis/catalog'
+import { scoreLatticeBins } from '../../core/hypothesis/statisticBins'
+import type { BinSpec } from '../../core/plotting/binning'
 import type { Alternative, PreparedTest } from '../../core/hypothesis/types'
 import { CONFIDENCE_LEVELS, DEFAULT_LEVEL_INDEX } from '../../core/intervals/levels'
 import { containsDomain, type Domain, padDomain, populationSpan, unionDomain } from '../../core/plotting/domains'
@@ -143,13 +145,18 @@ export function statisticDomainFor(config: Config, settings: Settings): Domain {
     test.id === 't-test'
       ? Math.min(NULL_QUANTILE_CAP, studentTUpperQuantile(0.0005, n - 1))
       : standardNormalUpperQuantile(0.0005)
-  const sd =
-    test.target === 'p'
-      ? Math.sqrt((theta0 * (1 - theta0)) / n)
-      : (config.model.params as { sigma: number }).sigma / Math.sqrt(n)
-  const delta = (theta - theta0) / sd
-  const lower = Math.max(-SYMMETRIC_CAP, Math.min(-half, delta - half))
-  const upper = Math.min(SYMMETRIC_CAP, Math.max(half, delta + half))
+// Distribución verdadera del estadístico: aproximadamente normal con centro δ y escala «ratio».
+  let delta: number
+  let ratio = 1
+  if (test.target === 'p') {
+    const se0 = Math.sqrt((theta0 * (1 - theta0)) / n)
+    delta = (theta - theta0) / se0
+    ratio = Math.sqrt(theta * (1 - theta)) / Math.sqrt(theta0 * (1 - theta0))
+  } else {
+    delta = (theta - theta0) / ((config.model.params as { sigma: number }).sigma / Math.sqrt(n))
+  }
+  const lower = Math.max(-SYMMETRIC_CAP, Math.min(-half, delta - half * ratio))
+  const upper = Math.min(SYMMETRIC_CAP, Math.max(half, delta + half * ratio))
   return padDomain([lower, upper], STATISTIC_PAD)
 }
 
@@ -210,11 +217,29 @@ export function exactRejectionProbability(s: TestsState): number {
   return s.prepared.rejectionProbability(s.config.model.params)
 }
 
-/** ¿Tiene sentido el toggle? Sí salvo con H₀ verdadera en el borde (θ = θ₀) de un test exacto, donde vale α. */
+/** ¿θ = θ₀? (el borde de H₀, donde la probabilidad de rechazar es el tamaño del test). */
+export function atNullBoundary(config: Config, settings: Settings): boolean {
+  return Math.abs(parameterOf(config) - settings.nullValue) <= 1e-9 * Math.max(1, Math.abs(settings.nullValue))
+}
+
+/** ¿Tiene sentido el toggle? Sí salvo con θ = θ₀ en un test exacto, donde la probabilidad vale α. */
 export function offersExactProbability(s: TestsState): boolean {
-  if (!nullIsTrue(s.config, s.settings)) return true
-  const atBoundary = Math.abs(parameterOf(s.config) - s.settings.nullValue) <= 1e-9 * Math.max(1, Math.abs(s.settings.nullValue))
-  return !(atBoundary && testOf(s.config).levelKind === 'exact')
+  return !(atNullBoundary(s.config, s.settings) && testOf(s.config).levelKind === 'exact')
+}
+
+/**
+ * Rótulo de la probabilidad exacta: potencia con H₀ falsa; tamaño real
+ * («nivel exacto») en θ = θ₀ de un test asintótico; si no, P(rechazar),
+ * que dentro de H₀ compuesta queda por debajo del tamaño.
+ */
+export function exactProbabilityLabel(config: Config, settings: Settings): string {
+  if (!nullIsTrue(config, settings)) return 'potencia'
+  return atNullBoundary(config, settings) ? 'nivel exacto' : 'P(rechazar)'
+}
+
+/** Bins impuestos: uno por valor posible del estadístico score; los demás tests los eligen y alinean. */
+export function statisticBinsOf(config: Config, settings: Settings): BinSpec | undefined {
+  return testOf(config).id === 'score-test' ? scoreLatticeBins(config.n, settings.nullValue) : undefined
 }
 
 export function sameUnitsAsX(config: Config): boolean {
