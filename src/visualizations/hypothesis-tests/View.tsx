@@ -1,8 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Checkbox } from '../../components/controls/Checkbox'
 import { RangeSlider } from '../../components/controls/RangeSlider'
 import { Select, type SelectOption } from '../../components/controls/Select'
-import { StepSlider } from '../../components/controls/StepSlider'
 import '../../components/controls/controls.css'
 import { ExperimentPlayback } from '../../components/experiment/ExperimentPlayback'
 import '../../components/experiment/experiment.css'
@@ -10,8 +8,9 @@ import { populationGeometry } from '../../components/experiment/geometry'
 import { PopulationSampleStages } from '../../components/experiment/PopulationSampleStages'
 import { limitMessage } from '../../components/experiment/runner'
 import { BATCH_REFRESH_MS, useThrottledWhile } from '../../components/experiment/useThrottledWhile'
-import { StatisticPlot } from '../../components/hypothesis/StatisticPlot'
-import { CoverageBar } from '../../components/intervals/CoverageBar'
+import { AlphaSlider } from '../../components/hypothesis/AlphaSlider'
+import '../../components/hypothesis/hypothesis.css'
+import { TestResults } from '../../components/hypothesis/TestResults'
 import '../../components/intervals/intervals.css'
 import { Math as TeX } from '../../components/math/Math'
 import { usePlotWidth } from '../../components/plots/usePlotWidth'
@@ -22,7 +21,6 @@ import { formatInteger, formatNumber, formatPercent } from '../../core/format/nu
 import { type TestFamily, testFamilies, testsFor } from '../../core/hypothesis/catalog'
 import { nullDensityOf } from '../../core/hypothesis/nullDistribution'
 import { ALTERNATIVES, type Alternative } from '../../core/hypothesis/types'
-import { CONFIDENCE_LEVELS } from '../../core/intervals/levels'
 import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
 import { MAX_TESTS, OFFERED_TESTS, PARAMETER_LIMITS } from './config'
 import { alternativeLabel, hypothesesTex, statisticTex } from './formulas'
@@ -43,7 +41,6 @@ import {
 } from './state'
 import { testNote } from './texts'
 import { useTestsController } from './useTestsController'
-import './hypothesis-tests.css'
 
 /** Sólo familias con algún test ofrecido (en esta etapa, Normal). */
 const familyOptions: SelectOption[] = testFamilies
@@ -53,8 +50,6 @@ const familyOptions: SelectOption[] = testFamilies
 const POPULATION_HEIGHT = 150
 const SAMPLE_HEIGHT = 92
 const PLOT_HEIGHT = 280
-/** α en orden creciente para el slider (los niveles se guardan como 1 − α). */
-const ALPHAS = CONFIDENCE_LEVELS.map((l) => l.alpha).sort((a, b) => a - b)
 const STATISTIC_TEXT: Record<string, string> = { Z: 'z', T: 't', 'X^2': 'X²' }
 
 /** VIS-04 · Tests de hipótesis (una población). */
@@ -198,15 +193,7 @@ export function HypothesisTestsView() {
               options={alternativeOptions}
               onChange={(a) => controller.setAlternative(a as Alternative)}
             />
-            <StepSlider
-              id="alpha"
-              symbolTex="\alpha"
-              label="Nivel de significación α"
-              values={ALPHAS}
-              value={alpha}
-              format={(v) => formatPercent(v)}
-              onChange={(v) => controller.setAlpha(CONFIDENCE_LEVELS.findIndex((l) => l.alpha === v))}
-            />
+            <AlphaSlider alpha={alpha} onChange={controller.setAlpha} />
           </div>
           <span className="test-hypotheses">
             <TeX tex={hypothesesTex(test.target, settings.alternative, settings.nullValue)} />
@@ -218,56 +205,29 @@ export function HypothesisTestsView() {
           </span>
         </section>
 
-        {/* Estadísticos y rechazos */}
-        <section className="stage" aria-labelledby="stage-statistic">
-          <div className="stage-head">
-            <h2 id="stage-statistic">Distribución del estadístico</h2>
-            <span className="counter tabular">
-              Muestras generadas: <strong>{formatInteger(B)}</strong>
-            </span>
-          </div>
-          <div ref={plotRef}>
-            <StatisticPlot
-              domain={state.statisticDomain}
-              statistics={state.statistics}
-              nullDensity={nullDensity}
-              region={prepared.region}
-              statisticSymbol={statisticSymbol}
-              bins={bins}
-              width={width}
-              height={PLOT_HEIGHT}
-            />
-          </div>
-          <CoverageBar
-            covered={state.rejected}
-            total={B}
-            level={alpha}
-            labels={{ summary: 'Rechazan H₀', empty: 'Todavía no hay tests', nominal: `α = ${formatPercent(alpha)}` }}
-            levelNote={test.levelKind === 'asymptotic' ? 'asintótico' : null}
-            tones={['rejects', 'keeps']}
-            reference={exact === null ? null : { value: exact, label: exactLabel }}
-          />
-          <p className="test-status">
-            {h0True ? (
-              <>
-                <strong>H₀ es verdadera</strong> ({target.symbolText} = {formatNumber(theta)}): cada rechazo es un error de
-                tipo I.
-              </>
-            ) : (
-              <>
-                <strong>H₀ es falsa</strong> ({target.symbolText} = {formatNumber(theta)}): cada rechazo es correcto; la
-                proporción de rechazos estima la potencia.
-              </>
-            )}
-          </p>
-          {offersExactProbability(state) && (
-            <div className="theory-row">
-              <Checkbox id="show-exact" checked={state.showExactProbability} onChange={controller.setShowExactProbability}>
-                Mostrar probabilidad exacta de rechazar
-              </Checkbox>
-            </div>
-          )}
-        </section>
+        <TestResults
+          plotRef={plotRef}
+          plot={{
+            domain: state.statisticDomain,
+            statistics: state.statistics,
+            nullDensity,
+            region: prepared.region,
+            statisticSymbol,
+            bins,
+            width,
+            height: PLOT_HEIGHT,
+          }}
+          total={B}
+          rejected={state.rejected}
+          alpha={alpha}
+          levelNote={test.levelKind === 'asymptotic' ? 'asintótico' : null}
+          exact={exact === null ? null : { value: exact, label: exactLabel }}
+          nullIsTrue={h0True}
+          truthText={`${target.symbolText} = ${formatNumber(theta)}`}
+          offersExact={offersExactProbability(state)}
+          showExact={state.showExactProbability}
+          onShowExact={controller.setShowExactProbability}
+        />
 
         <AnimationOverlay
           controller={controller}

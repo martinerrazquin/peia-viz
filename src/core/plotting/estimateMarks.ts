@@ -20,6 +20,8 @@ export interface DotMark {
   /** Posición en la pila (0 = base), en orden de llegada. */
   level: number
   isLast: boolean
+  /** Índice de la estimación en `values`. */
+  index: number
 }
 
 export interface BarMark {
@@ -118,7 +120,7 @@ export function buildEstimateMarks({
     const unit = !quantitative ? 1 : lattice ? 1 / total : 1 / (total * columnWidth)
     return {
       kind: 'dots',
-      dots: levels.map((l) => ({ x: columnCenter(l.column), level: l.level, isLast: l.index === lastIndex })),
+      dots: levels.map((l) => ({ x: columnCenter(l.column), level: l.level, isLast: l.index === lastIndex, index: l.index })),
       unit,
       quantitative,
       columnWidth,

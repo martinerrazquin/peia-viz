@@ -4,27 +4,21 @@ import { StepSlider } from '../../components/controls/StepSlider'
 import '../../components/controls/controls.css'
 import { ExperimentPlayback } from '../../components/experiment/ExperimentPlayback'
 import '../../components/experiment/experiment.css'
-import { populationGeometry } from '../../components/experiment/geometry'
-import { ParameterSliders } from '../../components/experiment/ParameterSliders'
-import { PopulationPlot } from '../../components/experiment/PopulationPlot'
+import { sharedPopulationGeometries } from '../../components/experiment/geometry'
+import { PopulationColumn } from '../../components/experiment/PopulationColumn'
 import { limitMessage, MAX_ANIMATED_OBSERVATIONS } from '../../components/experiment/runner'
-import { SamplePlot } from '../../components/experiment/SamplePlot'
 import { BATCH_REFRESH_MS, useThrottledWhile } from '../../components/experiment/useThrottledWhile'
-import { sampleSizesFor } from '../../components/experiment/sampleSizes'
 import { IntervalResults } from '../../components/intervals/IntervalResults'
 import '../../components/intervals/intervals.css'
 import { Math as TeX } from '../../components/math/Math'
 import { usePlotWidth } from '../../components/plots/usePlotWidth'
-import { distributions, type PopulationModel, withModel } from '../../core/distributions/registry'
-import { mean } from '../../core/estimators/statistics'
+import { distributions } from '../../core/distributions/registry'
 import { formatInteger, formatNumber, formatPercent } from '../../core/format/number'
 import { CONFIDENCE_LEVELS, levelNote } from '../../core/intervals/levels'
 import { type TwoSampleFamily, twoSampleFamilies, twoSampleProceduresFor } from '../../core/intervals/twoSampleProcedures'
-import type { Domain } from '../../core/plotting/domains'
 import '../confidence-intervals/confidence-intervals.css'
 import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
 import { MAX_INTERVALS, PARAMETER_LIMITS, STACK_ROWS } from './config'
-import type { TwoSampleController } from './controller'
 import { exactLevelTex, twoSampleIntervalTex } from './formulas'
 import {
   differenceOf,
@@ -78,17 +72,10 @@ export function TwoSampleIntervalsView() {
   const shown = useThrottledWhile(displayedReplica(state), inBatch, BATCH_REFRESH_MS)
   const intervals = useMemo(() => stackIntervals(state), [state.summaries, state.prepared]) // eslint-disable-line react-hooks/exhaustive-deps
   // Las dos poblaciones comparten la escala vertical, para comparar sus densidades.
-  const populations = useMemo(() => {
-    const own = [
-      populationGeometry(config.models[0], state.populationDomain),
-      populationGeometry(config.models[1], state.populationDomain),
-    ] as const
-    const yTop = Math.max(own[0].yTop, own[1].yTop)
-    return [
-      { ...own[0], yTop },
-      { ...own[1], yTop },
-    ] as const
-  }, [config.models, state.populationDomain])
+  const populations = useMemo(
+    () => sharedPopulationGeometries(config.models, state.populationDomain),
+    [config.models, state.populationDomain],
+  )
   const pendingInterval = state.pending ? prepared.compute(state.pending.stats) : null
   const widths = [leftWidth, rightWidth] as const
 
@@ -172,14 +159,18 @@ export function TwoSampleIntervalsView() {
           {POPULATIONS.map((i) => (
             <PopulationColumn
               key={i}
-              index={i}
+              k={(i + 1) as 1 | 2}
               columnRef={i === 0 ? leftRef : rightRef}
               populationRef={populationRefs[i]}
               sampleRef={sampleRefs[i]}
-              controller={controller}
               model={config.models[i]}
+              limits={PARAMETER_LIMITS}
+              onParam={(id, value) => controller.setParam(i, id, value)}
               n={config.sizes[i]}
               minN={procedure.minN}
+              onN={(n) => controller.setN(i, n)}
+              populationHeight={POPULATION_HEIGHT}
+              sampleHeight={SAMPLE_HEIGHT}
               domain={state.populationDomain}
               yTop={populations[i].yTop}
               width={widths[i]}
@@ -294,81 +285,5 @@ export function TwoSampleIntervalsView() {
         </div>
       </details>
     </article>
-  )
-}
-
-interface PopulationColumnProps {
-  index: PopulationIndex
-  columnRef: React.Ref<HTMLDivElement>
-  populationRef: React.Ref<HTMLDivElement>
-  sampleRef: React.Ref<HTMLDivElement>
-  controller: TwoSampleController
-  model: PopulationModel
-  n: number
-  minN: number
-  domain: Domain
-  yTop: number
-  width: number
-  discrete: boolean
-  observations: readonly number[]
-  estimateSymbol: string
-  emptyMessage?: string
-}
-
-/** Una columna: población con sus parámetros y su muestra con su n. */
-function PopulationColumn(props: PopulationColumnProps) {
-  const { index, controller, model, n, domain, width, observations } = props
-  const k = (index + 1) as 1 | 2
-  const tex = withModel(model, (d, p) => d.texWithValues(p)).replace(/^X /, `X_${k} `)
-  return (
-    <div className="population-column" ref={props.columnRef}>
-      <section className="stage" aria-labelledby={`stage-population-${k}`}>
-        <div className="stage-head">
-          <h2 id={`stage-population-${k}`}>Población {k}</h2>
-          <span className="stage-formula">
-            <TeX tex={tex} />
-          </span>
-        </div>
-        <div className="stage-controls column-controls">
-          <ParameterSliders
-            model={model}
-            idPrefix={`param${k}`}
-            population={k}
-            limits={PARAMETER_LIMITS}
-            onChange={(id, v) => controller.setParam(index, id, v)}
-          />
-        </div>
-        <div ref={props.populationRef}>
-          <PopulationPlot model={model} domain={domain} yTop={props.yTop} width={width} height={POPULATION_HEIGHT} />
-        </div>
-      </section>
-      <section className="stage" aria-labelledby={`stage-sample-${k}`}>
-        <div className="stage-head">
-          <h2 id={`stage-sample-${k}`}>Muestra {k}</h2>
-          <div className="stage-controls">
-            <StepSlider
-              id={`sample-size-${k}`}
-              symbolTex={`n_${k}`}
-              label={`Tamaño de la muestra ${k}`}
-              values={sampleSizesFor(props.minN)}
-              value={n}
-              format={(v) => formatInteger(v)}
-              onChange={(v) => controller.setN(index, v)}
-            />
-          </div>
-        </div>
-        <div ref={props.sampleRef}>
-          <SamplePlot
-            domain={domain}
-            observations={observations}
-            discrete={props.discrete}
-            width={width}
-            height={SAMPLE_HEIGHT}
-            estimateMarker={observations.length > 0 ? { value: mean(observations), label: props.estimateSymbol } : null}
-            emptyMessage={props.emptyMessage}
-          />
-        </div>
-      </section>
-    </div>
   )
 }

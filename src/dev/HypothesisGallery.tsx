@@ -12,6 +12,8 @@ import { chiSquareTestVariance, tTestMean, zTestMean } from '../core/hypothesis/
 import { nullDensityOf } from '../core/hypothesis/nullDistribution'
 import type { Alternative, TestProcedure } from '../core/hypothesis/types'
 import { type NormalSummary, summarizeNormal } from '../core/intervals/normalProcedures'
+import { satterthwaiteDegrees, summarizeTwoNormal, welchStandardError } from '../core/intervals/twoSampleProcedures'
+import { studentTUpperQuantile } from '../core/statistics/studentT'
 import type { Domain } from '../core/plotting/domains'
 import { createSeededRandom } from '../core/random/seeded'
 import { sampleIID } from '../core/sampling/sample'
@@ -75,6 +77,47 @@ function GalleryCase({ c, width }: { c: TestCase; width: number }) {
   )
 }
 
+/**
+ * Welch con decisiones reales: el crítico de cada muestra usa su ν̂, así que la
+ * región dibujada (con ν de las σ verdaderas) es aproximada y hay barras partidas.
+ */
+function WelchCase({ B, width }: { B: number; width: number }) {
+  const { statistics, decisions, critical } = useMemo(() => {
+    const rng = createSeededRandom(43)
+    const [n1, n2, s1, s2] = [10, 10, 2, 1]
+    const statistics: number[] = []
+    const decisions: boolean[] = []
+    for (let b = 0; b < B; b++) {
+      const stats = summarizeTwoNormal(
+        sampleIID({ family: 'normal', params: { mu: 1, sigma: s1 } }, n1, rng),
+        sampleIID({ family: 'normal', params: { mu: 0, sigma: s2 } }, n2, rng),
+      )
+      const t = (stats.mean1 - stats.mean2) / welchStandardError(stats, n1, n2)
+      const nu = satterthwaiteDegrees(stats.variance1, n1, stats.variance2, n2)
+      statistics.push(t)
+      decisions.push(Math.abs(t) > studentTUpperQuantile(0.025, nu))
+    }
+    const critical = studentTUpperQuantile(0.025, satterthwaiteDegrees(s1 * s1, n1, s2 * s2, n2))
+    return { statistics, decisions, critical }
+  }, [B])
+  return (
+    <section className="gallery-case">
+      <h3>Welch, μ₁ − μ₂ = 1, n₁ = n₂ = 10, B = {B}: región aproximada (ν ≈ 13,2) y decisiones reales</h3>
+      <StatisticPlot
+        domain={[-5, 6]}
+        statistics={statistics}
+        decisions={decisions}
+        approximateRegion
+        nullDensity={nullDensityOf({ kind: 't', df: satterthwaiteDegrees(4, 10, 1, 10) })}
+        region={{ lower: -critical, upper: critical }}
+        statisticSymbol="t"
+        width={width}
+        height={260}
+      />
+    </section>
+  )
+}
+
 export function HypothesisGallery() {
   const { ref, width } = usePlotWidth<HTMLDivElement>()
   return (
@@ -83,6 +126,8 @@ export function HypothesisGallery() {
       {cases.map((c) => (
         <GalleryCase key={c.title} c={c} width={width} />
       ))}
+      <WelchCase B={60} width={width} />
+      <WelchCase B={3000} width={width} />
     </div>
   )
 }

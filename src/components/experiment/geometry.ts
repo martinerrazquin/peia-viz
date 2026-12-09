@@ -53,3 +53,16 @@ export function animatedIndices(n: number): number[] {
   if (n <= MAX_ANIMATED_OBSERVATIONS) return Array.from({ length: n }, (_, i) => i)
   return Array.from({ length: MAX_ANIMATED_OBSERVATIONS }, (_, j) => Math.floor((j * n) / MAX_ANIMATED_OBSERVATIONS))
 }
+
+/** Geometrías de dos poblaciones con la misma escala vertical, para comparar sus densidades. */
+export function sharedPopulationGeometries(
+  models: readonly [PopulationModel, PopulationModel],
+  domain: Domain,
+): readonly [PopulationGeometry, PopulationGeometry] {
+  const own = [populationGeometry(models[0], domain), populationGeometry(models[1], domain)] as const
+  const yTop = Math.max(own[0].yTop, own[1].yTop)
+  return [
+    { ...own[0], yTop },
+    { ...own[1], yTop },
+  ]
+}

@@ -5,7 +5,7 @@
  */
 import { easeCubicInOut } from 'd3-ease'
 import type { PopulationGeometry } from '../../components/experiment/geometry'
-import { type SamplingGeometry, SamplingParticles } from '../../components/experiment/SamplingParticles'
+import { type ColumnGeometry, TwoSamplingParticles } from '../../components/experiment/TwoSamplingParticles'
 import { useRunnerFrame } from '../../components/experiment/useRunnerFrame'
 import { rowCenter, rowGeometry } from '../../components/intervals/stackLayout'
 import { makeLayout, PLOT_MARGIN } from '../../components/plots/layout'
@@ -14,11 +14,6 @@ import type { Domain } from '../../core/plotting/domains'
 import { STACK_ROWS } from './config'
 import type { TwoSampleController } from './controller'
 import type { TwoSampleState } from './state'
-
-/** Una columna (población + muestra), con su desplazamiento horizontal dentro de la capa. */
-export interface ColumnGeometry extends SamplingGeometry {
-  offsetX: number
-}
 
 export interface OverlayGeometry {
   /** Ancho total (el de la pila). */
@@ -63,18 +58,14 @@ export function AnimationOverlay({
 
   if (frame.phase === 'sampling') {
     return svg(
-      g.columns.map((column, i) => (
-        <g key={i} transform={`translate(${column.offsetX},0)`}>
-          <SamplingParticles
-            progress={frame.progress}
-            observations={pending.observations[i] as readonly number[]}
-            geometry={column}
-            domain={populationDomain}
-            population={populations[i] as PopulationGeometry}
-            discrete={discrete}
-          />
-        </g>
-      )),
+      <TwoSamplingParticles
+        progress={frame.progress}
+        observations={pending.observations}
+        columns={g.columns}
+        domain={populationDomain}
+        populations={populations}
+        discrete={discrete}
+      />,
     )
   }
 

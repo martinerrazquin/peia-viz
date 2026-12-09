@@ -4,6 +4,11 @@
  * los estadísticos simulados (puntos con B < 100, histograma de densidad
  * desde B = 100) en la misma escala. Los bins se alinean con los valores
  * críticos, así ninguna barra queda partida entre «rechaza» y «no rechaza».
+ *
+ * Si la región depende de la muestra (Welch: el crítico usa el ν̂ de cada
+ * una), se pasan las decisiones reales y una región aproximada para la curva:
+ * cada punto toma el color de su decisión y las barras mixtas se parten en
+ * dos tramos (abajo los que no rechazan, arriba los que rechazan).
  */
 import { scaleLinear } from 'd3-scale'
 import { area } from 'd3-shape'
@@ -18,9 +23,9 @@ import { formatInteger, formatNumber } from '../../core/format/number'
 import { type NullDensity } from '../../core/hypothesis/nullDistribution'
 import { alignBins } from '../../core/hypothesis/statisticBins'
 import { inRegion, type RejectionRegion } from '../../core/hypothesis/types'
-import { type BinSpec, makeBinSpec } from '../../core/plotting/binning'
+import { type BinSpec, binIndex, makeBinSpec } from '../../core/plotting/binning'
 import type { Domain } from '../../core/plotting/domains'
-import { buildEstimateMarks } from '../../core/plotting/estimateMarks'
+import { buildEstimateMarks, type DotMark } from '../../core/plotting/estimateMarks'
 import { overflowOf } from '../../core/plotting/overflow'
 import { densityGrid, niceUpper } from '../../core/plotting/scales'
 import './hypothesis.css'
@@ -35,6 +40,10 @@ export interface StatisticPlotProps {
   statisticSymbol: string
   /** Bins impuestos (p. ej. uno por valor posible del estadístico discreto); si no, se eligen y alinean. */
   bins?: BinSpec
+  /** Decisión real de cada estadístico (alineada con `statistics`); si falta, decide la región. */
+  decisions?: readonly boolean[]
+  /** ¿La región dibujada es aproximada? Los críticos se rotulan con «≈». */
+  approximateRegion?: boolean
   width: number
   height: number
   aggregateThreshold?: number
@@ -50,6 +59,8 @@ export function StatisticPlot({
   region,
   statisticSymbol,
   bins: fixedBins,
+  decisions,
+  approximateRegion = false,
   width,
   height,
   aggregateThreshold = 100,
@@ -101,16 +112,34 @@ export function StatisticPlot({
   }, [region, domain, grid, x, y, yTop, nullDensity])
 
   const rejects = (v: number) => inRegion(region, v)
+  const decided = (i: number, v: number) => (decisions ? decisions[i] === true : rejects(v))
+  // Con decisiones por estadístico: rechazos por bin y puntos reordenados dentro de cada columna.
+  const rejectedByBin = useMemo(() => {
+    if (!decisions) return null
+    const counts = new Map<number, number>()
+    statistics.forEach((v, i) => {
+      if (decisions[i]) counts.set(binIndex(bins, v), (counts.get(binIndex(bins, v)) ?? 0) + 1)
+    })
+    return counts
+  }, [decisions, statistics, bins])
+  const dots = useMemo(() => (marks.kind === 'dots' ? orderedDots(marks.dots, decisions) : []), [marks, decisions])
   const columnPx = marks.kind === 'dots' ? marks.columnWidth * pxPerUnit : 0
   let dotDiameter = 0
   if (marks.kind === 'dots') dotDiameter = Math.max(1.5, Math.min(MAX_DOT, columnPx - 1, y(0) - y(marks.unit)))
   const lastValue = statistics.at(-1)
   const overflow = overflowOf(statistics, domain)
-  const rejected = useMemo(() => statistics.filter((v) => inRegion(region, v)).length, [statistics, region])
+  const rejected = useMemo(
+    () => (decisions ? decisions.filter(Boolean).length : statistics.filter((v) => inRegion(region, v)).length),
+    [decisions, statistics, region],
+  )
 
   const legend: LegendItem[] = [
     { swatch: 'line', tone: 'reference', label: `Densidad de ${statisticSymbol} bajo H₀` },
-    { swatch: 'bar', tone: 'rejection-area', label: 'Región de rechazo (área α bajo H₀)' },
+    {
+      swatch: 'bar',
+      tone: 'rejection-area',
+      label: approximateRegion ? 'Región de rechazo aproximada (área α)' : 'Región de rechazo (área α bajo H₀)',
+    },
   ]
   if (marks.kind !== 'empty') {
     const swatch = marks.kind === 'dots' ? 'dot' : 'bar'
@@ -123,7 +152,7 @@ export function StatisticPlot({
 
   const criticalText = [region.lower, region.upper]
     .filter((c): c is number => c !== null)
-    .map((c) => formatNumber(c))
+    .map((c) => `${approximateRegion ? 'aproximadamente ' : ''}${formatNumber(c)}`)
     .join(' y ')
   const description =
     statistics.length === 0
@@ -141,21 +170,28 @@ export function StatisticPlot({
         ))}
 
         {marks.kind === 'bars' &&
-          marks.bars.map((b) => (
-            <rect
-              key={b.x0}
-              className={`statistic-bar ${rejects((b.x0 + b.x1) / 2) ? 'is-rejects' : 'is-keeps'}`}
-              x={x(b.x0) + 0.5}
-              y={y(b.height)}
-              width={Math.max(1, x(b.x1) - x(b.x0) - 1)}
-              height={Math.max(0, y(0) - y(b.height))}
-            />
-          ))}
+          marks.bars.map((b) => {
+            const center = (b.x0 + b.x1) / 2
+            const left = x(b.x0) + 0.5
+            const barWidth = Math.max(1, x(b.x1) - x(b.x0) - 1)
+            const rejectedHere = rejectedByBin ? (rejectedByBin.get(binIndex(bins, center)) ?? 0) : rejects(center) ? b.count : 0
+            const split = b.height * (1 - rejectedHere / b.count)
+            return (
+              <g key={b.x0}>
+                {split > 0 && (
+                  <rect className="statistic-bar is-keeps" x={left} y={y(split)} width={barWidth} height={Math.max(0, y(0) - y(split))} />
+                )}
+                {rejectedHere > 0 && (
+                  <rect className="statistic-bar is-rejects" x={left} y={y(b.height)} width={barWidth} height={Math.max(0, y(split) - y(b.height))} />
+                )}
+              </g>
+            )
+          })}
         {marks.kind === 'dots' &&
-          marks.dots.map((d, i) => (
+          dots.map((d) => (
             <circle
-              key={i}
-              className={`statistic-dot ${rejects(d.x) ? 'is-rejects' : 'is-keeps'}${d.isLast ? ' is-last' : ''}`}
+              key={d.index}
+              className={`statistic-dot ${decided(d.index, statistics[d.index] as number) ? 'is-rejects' : 'is-keeps'}${d.isLast ? ' is-last' : ''}`}
               cx={x(d.x)}
               cy={y((d.level + 0.5) * marks.unit)}
               r={dotDiameter / 2}
@@ -176,6 +212,7 @@ export function StatisticPlot({
             <g key={i} className="critical-value" aria-hidden="true">
               <line x1={x(c)} x2={x(c)} y1={0} y2={innerHeight} />
               <text x={x(c)} y={-4} textAnchor="middle">
+                {approximateRegion ? '≈ ' : ''}
                 {formatNumber(c)}
               </text>
             </g>
@@ -189,4 +226,23 @@ export function StatisticPlot({
       <Legend items={legend} />
     </div>
   )
+}
+
+/** Dentro de cada columna, primero los que no rechazan y encima los que rechazan (cada grupo en orden de llegada). */
+function orderedDots(dots: readonly DotMark[], decisions: readonly boolean[] | undefined): readonly DotMark[] {
+  if (!decisions) return dots
+  const keepsByColumn = new Map<number, number>()
+  for (const d of dots) if (!decisions[d.index]) keepsByColumn.set(d.x, (keepsByColumn.get(d.x) ?? 0) + 1)
+  const placedKeeps = new Map<number, number>()
+  const placedRejects = new Map<number, number>()
+  return dots.map((d) => {
+    if (decisions[d.index]) {
+      const k = placedRejects.get(d.x) ?? 0
+      placedRejects.set(d.x, k + 1)
+      return { ...d, level: (keepsByColumn.get(d.x) ?? 0) + k }
+    }
+    const k = placedKeeps.get(d.x) ?? 0
+    placedKeeps.set(d.x, k + 1)
+    return { ...d, level: k }
+  })
 }

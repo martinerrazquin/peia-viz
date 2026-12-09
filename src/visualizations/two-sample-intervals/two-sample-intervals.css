@@ -1,29 +1,4 @@
-/* VIS-03: dos columnas (población y muestra de cada una) sobre la pila común. */
-
-.two-populations {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-5);
-}
-
-.population-column {
-  min-width: 0;
-}
-
-.column-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  margin: var(--space-1) 0 var(--space-2);
-}
-
-/* En pantallas angostas las columnas se apilan. */
-@media (max-width: 720px) {
-  .two-populations {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-}
+/* VIS-03: las dos columnas están en experiment.css (compartidas con VIS-05). */
 
 /* La fórmula de la diferencia es larga: va siempre en su propia línea, para que la pila no salte. */
 .vis-two-sample .interval-formula {
