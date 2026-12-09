@@ -72,3 +72,66 @@ export function requirePreparation(procedure: { label: string; minN: number }, n
   }
   if (!(alpha > 0 && alpha < 1)) throw new RangeError(`α debe cumplir 0 < α < 1: ${alpha}`)
 }
+
+// ---------- Dos poblaciones (VIS-03) ----------
+
+/**
+ * Valor crítico de un procedimiento de dos muestras: z fijo (proporciones) o
+ * t con los gl de Satterthwaite de cada muestra (Welch).
+ */
+export type TwoSampleCritical =
+  | { readonly kind: 'z'; readonly z: number }
+  | {
+      readonly kind: 'welch'
+      /** t_{ν; 1−α/2} para un ν real cualquiera. */
+      readonly tFor: (nu: number) => number
+    }
+
+export interface PreparedTwoSample<S> {
+  readonly alpha: number
+  readonly n1: number
+  readonly n2: number
+  readonly critical: TwoSampleCritical
+  compute(stats: S): Interval
+  /**
+   * Nivel exacto (cobertura real) con los parámetros con que se preparó. Se
+   * calcula la primera vez que se pide y queda guardado. Sólo en
+   * procedimientos de nivel asintótico o aproximado.
+   */
+  readonly exactLevel?: () => number
+}
+
+export interface TwoSampleProcedure<F extends Family, S> {
+  readonly id: string
+  readonly family: F
+  readonly label: string
+  /** Tamaño mínimo de cada muestra. */
+  readonly minN: number
+  readonly levelKind: LevelKind
+  /** Parámetro cubierto, en texto plano y en TeX (μ₁ − μ₂, p₁ − p₂). */
+  readonly differenceSymbol: string
+  readonly differenceTex: string
+  /** Estimación puntual en texto plano (x̄₁ − x̄₂, p̂₁ − p̂₂). */
+  readonly estimateSymbol: string
+  trueDifference(params1: FamilyParams[F], params2: FamilyParams[F]): number
+  summarize(sample1: readonly number[], sample2: readonly number[]): S
+  estimate(stats: S): number
+  prepare(
+    params1: FamilyParams[F],
+    params2: FamilyParams[F],
+    n1: number,
+    n2: number,
+    alpha: number,
+  ): PreparedTwoSample<S>
+}
+
+/** Valida n₁, n₂ y α antes de preparar un procedimiento de dos muestras. */
+export function requireTwoSamplePreparation(
+  procedure: { label: string; minN: number },
+  n1: number,
+  n2: number,
+  alpha: number,
+): void {
+  requirePreparation(procedure, n1, alpha)
+  requirePreparation(procedure, n2, alpha)
+}

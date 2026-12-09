@@ -3,6 +3,7 @@
  */
 import { regularizedBeta, logBeta } from './beta'
 import { requireProbability, standardNormalUpperQuantile } from './normalDistribution'
+import { chebyshevInterpolant } from './interpolation'
 import { solveMonotone } from './rootFinding'
 
 function requireDegrees(nu: number): void {
@@ -76,3 +77,26 @@ function positiveQuantile(q: number, nu: number): number {
     initial,
   )
 }
+
+/**
+ * Valor crítico t con P(T > t) = q como función de ν, para calcular miles de
+ * cuantiles con ν distinto (Welch: ν̂ cambia con cada muestra). Interpola
+ * log t en x = 1/ν ∈ [0, 1] con 32 nodos de Chebyshev; en x = 0 vale el
+ * cuantil normal. Error relativo menor que 1e-11 frente al cálculo exacto
+ * (ver tests). Para ν < 1 recurre al cálculo exacto. Se arma una vez por q.
+ */
+export function studentTUpperQuantileFunction(q: number): (nu: number) => number {
+  requireProbability(q)
+  const cached = criticalFunctions.get(q)
+  if (cached) return cached
+  const z = standardNormalUpperQuantile(q)
+  const logT = chebyshevInterpolant((x) => Math.log(x === 0 ? z : studentTUpperQuantile(q, 1 / x)), 0, 1, 32)
+  const fn = (nu: number) => {
+    requireDegrees(nu)
+    return nu >= 1 ? Math.exp(logT(1 / nu)) : studentTUpperQuantile(q, nu)
+  }
+  criticalFunctions.set(q, fn)
+  return fn
+}
+
+const criticalFunctions = new Map<number, (nu: number) => number>()
