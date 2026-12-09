@@ -26,7 +26,9 @@ export function useTweenedVector(target: readonly number[], durationMs = 300): r
     }
     const start = performance.now()
     let handle = requestAnimationFrame(function step(now) {
-      const t = Math.min(1, (now - start) / durationMs)
+      // La marca de tiempo del cuadro puede ser anterior a `start`: sin el recorte, t < 0 haría que la
+      // curva de aceleración pase por debajo del valor inicial (p. ej. un n negativo).
+      const t = Math.min(1, Math.max(0, (now - start) / durationMs))
       const eased = easeCubicOut(t)
       const next = goal.map((g, i) => (t === 1 ? g : (from[i] as number) + (g - (from[i] as number)) * eased))
       current.current = next

@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { XAxis } from '../plots/Axes'
 import { makeLayout } from '../plots/layout'
 import { OverflowMarker } from '../plots/Markers'
@@ -22,8 +23,12 @@ interface SamplePlotProps {
   title?: string
 }
 
-/** Muestra actual: n puntos sobre el mismo eje x que la población. */
-export function SamplePlot({
+/**
+ * Muestra actual: n puntos sobre el mismo eje x que la población. Memorizado:
+ * con n grande el apilamiento cuesta, y la vista puede redibujarse en cada
+ * cuadro de una animación ajena a la muestra.
+ */
+export const SamplePlot = memo(function SamplePlot({
   domain,
   observations,
   discrete,
@@ -63,4 +68,4 @@ export function SamplePlot({
       <OverflowMarker side="right" count={overflow.above} limit={domain[1]} innerWidth={innerWidth} innerHeight={innerHeight} noun={["obs.", "obs."]} />
     </PlotFrame>
   )
-}
+})

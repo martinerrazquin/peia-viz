@@ -6,7 +6,7 @@
  */
 import { scaleLinear } from 'd3-scale'
 import { easeCubicInOut } from 'd3-ease'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { type PopulationGeometry, sampleLayoutFor } from '../../components/experiment/geometry'
 import type { SamplingGeometry } from '../../components/experiment/SamplingParticles'
 import { makeLayout, PLOT_MARGIN } from '../../components/plots/layout'
@@ -41,8 +41,11 @@ export function FallingObservations({ pending, observations, geometry: g, domain
     return () => cancelAnimationFrame(handle)
   }, [pending.id, total, onDone])
 
-  const all = [...observations, ...pending.values]
-  const sample = sampleLayoutFor(domain, all, discrete, g.width, g.sampleHeight)
+  // Disposición final de la muestra con la tanda incluida: se calcula una vez, no en cada cuadro.
+  const sample = useMemo(
+    () => sampleLayoutFor(domain, [...observations, ...pending.values], discrete, g.width, g.sampleHeight),
+    [domain, observations, pending.values, discrete, g.width, g.sampleHeight],
+  )
   const radius = sample.mode === 'dots' ? sample.radius : 3
   const popLayout = makeLayout(g.width, g.populationHeight, domain)
   const yPop = scaleLinear().domain([0, population.yTop]).range([popLayout.innerHeight, 0])

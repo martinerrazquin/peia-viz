@@ -28,6 +28,13 @@ Visualizaciones publicadas:
   de cada muestra, así que la región dibujada es aproximada y cada estadístico toma el color de
   su decisión real). Dos Bernoulli: test z combinado para H₀: p₁ = p₂. La probabilidad exacta de
   rechazar se calcula sin simular (integral doble para Welch, suma doble para el combinado).
+- **Estadística bayesiana**: prior conjugada, verosimilitud y posterior para p (Beta–Bernoulli),
+  μ con σ conocida (Normal–Normal) y λ (Gamma–Exponencial). En «Actualización» la muestra crece
+  de a una observación o de a diez y el posterior se recalcula; muestra la media a posteriori,
+  el MAP, el estimador de máxima verosimilitud y el intervalo de credibilidad de colas iguales.
+  En «Repetición» cada muestra de tamaño n aporta su intervalo de credibilidad a una pila y una
+  barra muestra qué proporción contiene al parámetro. La cobertura frecuentista exacta es
+  opcional y se calcula sin simular.
 
 ## Desarrollo
 
@@ -57,23 +64,22 @@ una herramienta de revisión: el sitio no la necesita.
 src/
   core/            matemática pura y testeable: distribuciones, muestreo, estimadores,
                    densidades exactas, cuantiles (normal, t, χ²), procedimientos de intervalos
-                   de una y dos poblaciones, tests de hipótesis, interpolación de Chebyshev,
-                   cuadratura, formato de números, dominios y geometría de gráficos
+                   de una y dos poblaciones, tests de hipótesis, modelos conjugados y
+                   distribuciones Beta y Gamma, interpolación de Chebyshev, cuadratura,
+                   formato de números, dominios y geometría de gráficos
   components/      piezas reutilizables: gráficos SVG, controles, reloj y planificador, KaTeX,
                    motor de réplicas, población y muestra, pila de intervalos, barra de cobertura
-                   (o de rechazos) y gráfico del estadístico de prueba
+                   (o de rechazos), gráfico del estadístico de prueba y gráfico del posterior
   visualizations/
     sampling-distributions/   VIS-01: estado, controlador, vista y referencias teóricas
     confidence-intervals/     VIS-02: estado, controlador, vista y fórmulas
     two-sample-intervals/     VIS-03: dos poblaciones, mismo esquema que VIS-02
     hypothesis-tests/         VIS-04: tests de hipótesis, mismo esquema que VIS-02
     two-sample-tests/         VIS-05: tests para dos poblaciones (columnas de VIS-03, resultados de VIS-04)
+    bayesian/                 VIS-06: actualización bayesiana y modo repetición
   pages/           página inicial
   routes.ts        navegación por hash (compatible con GitHub Pages)
 ```
-
-Las visualizaciones futuras (estadística bayesiana) reutilizan `core` y
-`components`.
 
 ## Publicación
 
