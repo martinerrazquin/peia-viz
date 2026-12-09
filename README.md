@@ -9,6 +9,10 @@ Visualizaciones publicadas:
 - **Distribuciones muestrales** (estimación puntual): población → muestra → estimador →
   acumulación de estimaciones, con referencia teórica opcional. Distribuciones Normal,
   Bernoulli, Uniforme y Exponencial.
+- **Intervalos de confianza** (una población): cada muestra agrega su intervalo a una pila y una
+  barra muestra qué proporción contiene al parámetro. Normal: μ con σ conocida (z), μ con σ
+  desconocida (t) y σ² (χ²). Bernoulli: p con Wald y con Wilson, con su nivel exacto opcional.
+  Cambiar el nivel recalcula los mismos intervalos sin generar muestras nuevas.
 
 ## Desarrollo
 
@@ -37,16 +41,19 @@ una herramienta de revisión: el sitio no la necesita.
 ```text
 src/
   core/            matemática pura y testeable: distribuciones, muestreo, estimadores,
-                   densidades exactas, formato de números, dominios y geometría de gráficos
-  components/      piezas reutilizables: gráficos SVG, controles, reloj y planificador, KaTeX
+                   densidades exactas, cuantiles (normal, t, χ²), procedimientos de intervalos,
+                   formato de números, dominios y geometría de gráficos
+  components/      piezas reutilizables: gráficos SVG, controles, reloj y planificador, KaTeX,
+                   motor de réplicas, población y muestra, pila de intervalos y barra de cobertura
   visualizations/
     sampling-distributions/   VIS-01: estado, controlador, vista y referencias teóricas
+    confidence-intervals/     VIS-02: estado, controlador, vista y fórmulas
   pages/           página inicial
   routes.ts        navegación por hash (compatible con GitHub Pages)
 ```
 
-Las visualizaciones futuras (intervalos de confianza, tests, estadística bayesiana) reutilizan
-`core` y `components`.
+Las visualizaciones futuras (intervalos de dos poblaciones, tests, estadística bayesiana)
+reutilizan `core` y `components`.
 
 ## Publicación
 

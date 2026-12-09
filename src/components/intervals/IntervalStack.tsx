@@ -68,7 +68,7 @@ export function IntervalStack({
   const description =
     rows.length === 0
       ? emptyMessage
-      : `${rows.length < total ? `Últimos ${formatInteger(rows.length)} de ${formatInteger(total)}` : `${formatInteger(rows.length)}`} intervalos, el más reciente arriba. ${formatInteger(rows.length - misses)} contienen a ${parameterSymbol} = ${formatNumber(parameter)} y ${formatInteger(misses)} no.`
+      : `${rows.length < total ? `Últimos ${formatInteger(rows.length)} de ${formatInteger(total)}` : `${formatInteger(rows.length)}`} intervalos, el más reciente arriba. ${formatInteger(rows.length - misses)} contienen a ${parameterSymbol}${showParameter ? ` = ${formatNumber(parameter)}` : ''} y ${formatInteger(misses)} no.`
 
   const onPointerMove = (event: PointerEvent<SVGRectElement>) => {
     const box = event.currentTarget.getBoundingClientRect()

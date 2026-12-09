@@ -1,7 +1,8 @@
 # Agradecimientos y referencias
 
-Visualización de desarrollo independiente para PEIA, inspirada en Seeing Theory y Online
-Statistics Education. No afiliada a dichos proyectos.
+Visualizaciones de desarrollo independiente para PEIA, inspiradas en Seeing Theory y Online
+Statistics Education. No afiliadas a dichos proyectos. El alcance descrito abajo vale para todas
+las visualizaciones del sitio.
 
 ## Referencias de inspiración
 
