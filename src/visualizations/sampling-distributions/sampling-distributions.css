@@ -11,6 +11,10 @@
   color: var(--color-text-secondary);
 }
 
+.vis-setup {
+  margin-bottom: var(--space-3);
+}
+
 /* Columna de gráficos alineados; la capa de animación se superpone a ella. */
 .vis-column {
   position: relative;
@@ -101,10 +105,8 @@
 }
 
 /* Barra de ejecución: accesible mientras se mira el gráfico de salida. */
+/* En el flujo normal (no fija): nunca tapa los gráficos ni los toggles. */
 .playback-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
   margin-top: var(--space-3);
   padding: var(--space-3) 0;
   border-top: 1px solid var(--color-grid);
@@ -157,11 +159,6 @@
 }
 
 @media (max-width: 640px) {
-  /* En móvil la barra ocupa varias filas: no se fija para no tapar los gráficos. */
-  .playback-bar {
-    position: static;
-  }
-
   .stage-controls {
     margin-left: 0;
     width: 100%;

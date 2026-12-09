@@ -63,6 +63,8 @@ export interface SamplingState {
   speed: Speed
   showTheory: boolean
   showApproximation: boolean
+  /** Línea del parámetro verdadero (preferencia de vista: se conserva en todos los cambios). */
+  showTrueValue: boolean
   axes: AxesState
   limitReached: boolean
   /** Aviso junto al control de n (p. ej. ajuste por mínimo del estimador). */
@@ -121,6 +123,7 @@ export function createInitialState(reducedMotion = false): SamplingState {
     speed: 1,
     showTheory: false,
     showApproximation: false,
+    showTrueValue: true,
     axes: axesFor(null, config),
     limitReached: false,
     sampleSizeNotice: null,

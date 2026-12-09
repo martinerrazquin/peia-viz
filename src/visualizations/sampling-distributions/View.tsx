@@ -125,6 +125,17 @@ export function SamplingDistributionsView() {
         <p className="vis-subtitle">Observá cómo distintas muestras producen distintas estimaciones.</p>
       </header>
 
+      {/* Selector fijo arriba: no se desplaza al cambiar de distribución o de parámetros. */}
+      <div className="vis-setup">
+        <Select
+          id="family"
+          label="Distribución de la población"
+          value={config.model.family}
+          options={familyOptions}
+          onChange={(f) => controller.setFamily(f as Family)}
+        />
+      </div>
+
       <div className="vis-column" ref={columnRef}>
         {/* 1 · Población */}
         <section className="stage" aria-labelledby="stage-population">
@@ -134,13 +145,6 @@ export function SamplingDistributionsView() {
               <TeX tex={withModel(config.model, (d, p) => d.texWithValues(p))} />
             </span>
             <div className="stage-controls">
-              <Select
-                id="family"
-                label="Distribución"
-                value={config.model.family}
-                options={familyOptions}
-                onChange={(f) => controller.setFamily(f as Family)}
-              />
               {withModel(config.model, (d, params) =>
                 d.parameters.map((p) => (
                   <RangeSlider
@@ -233,7 +237,7 @@ export function SamplingDistributionsView() {
               spread={spreadHint(config.model, estimator, config.n)}
               reference={state.showTheory ? exact : null}
               approximation={state.showApproximation ? approx : null}
-              trueValue={trueValue(config.model, estimator.target)}
+              trueValue={state.showTrueValue ? trueValue(config.model, estimator.target) : null}
               targetSymbol={target.symbolText}
               width={width}
               height={DISTRIBUTION_HEIGHT}
@@ -241,6 +245,9 @@ export function SamplingDistributionsView() {
             />
           </div>
           <div className="theory-row">
+            <Checkbox id="show-true-value" checked={state.showTrueValue} onChange={controller.setShowTrueValue}>
+              Mostrar valor verdadero ({target.symbolText})
+            </Checkbox>
             {exact && (
               <Checkbox id="show-theory" checked={state.showTheory} onChange={controller.setShowTheory}>
                 Mostrar distribución teórica

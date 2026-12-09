@@ -168,6 +168,10 @@ export class SamplingController {
     this.update({ showApproximation: show })
   }
 
+  setShowTrueValue = (show: boolean): void => {
+    this.update({ showTrueValue: show })
+  }
+
   setReducedMotion = (reducedMotion: boolean): void => {
     this.update({ reducedMotion })
   }

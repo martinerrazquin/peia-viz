@@ -27,7 +27,8 @@ export interface SamplingDistributionPlotProps {
   reference: TheoryReference | null
   /** Aproximación visible (TCL de p̂), dibujada ×1/n sobre el eje de probabilidad. */
   approximation: DensityReference | null
-  trueValue: number
+  /** Parámetro verdadero (null: oculto). */
+  trueValue: number | null
   /** Símbolo del parámetro en texto plano. */
   targetSymbol: string
   width: number
@@ -135,13 +136,14 @@ export function SamplingDistributionPlot({
         : { swatch: 'line', tone: 'reference', label: 'Densidad teórica exacta' },
     )
   if (approximation) legend.push({ swatch: 'dashed', tone: 'reference', label: 'Aproximación normal (TCL) × 1/n' })
-  legend.push({ swatch: 'true-value', tone: 'true-value', label: `${targetSymbol} verdadero` })
+  if (trueValue !== null) legend.push({ swatch: 'true-value', tone: 'true-value', label: `${targetSymbol} verdadero` })
   if (lastValue !== undefined) legend.push({ swatch: 'last', tone: 'observation', label: 'Última estimación' })
 
+  const trueText = trueValue !== null ? ` Valor verdadero ${targetSymbol} = ${formatNumber(trueValue)}.` : ''
   const description =
     estimates.length === 0
-      ? `Sin estimaciones todavía. Valor verdadero ${targetSymbol} = ${formatNumber(trueValue)}.`
-      : `${formatInteger(estimates.length)} estimaciones; última ${formatNumber(lastValue as number)}; valor verdadero ${targetSymbol} = ${formatNumber(trueValue)}.`
+      ? `Sin estimaciones todavía.${trueText}`
+      : `${formatInteger(estimates.length)} estimaciones; última ${formatNumber(lastValue as number)}.${trueText}`
 
   return (
     <div className="sampling-distribution-plot">
@@ -204,7 +206,7 @@ export function SamplingDistributionPlot({
           <DensityCurve x={x} y={y} density={approximation.density} support={approximation.support} scale={latticeScale} variant="approximation" />
         )}
 
-        <TrueValueLine x={x} value={trueValue} innerHeight={innerHeight} symbol={targetSymbol} />
+        {trueValue !== null && <TrueValueLine x={x} value={trueValue} innerHeight={innerHeight} symbol={targetSymbol} />}
         {lastValue !== undefined && <LastEstimateMarker x={x} value={lastValue} innerHeight={innerHeight} />}
 
         {unboundedNote !== null && (

@@ -437,3 +437,15 @@ describe('lotes +100 / +1000 (§6, §9.2)', () => {
     expect(c.getState().limitNotice).toBeNull()
   })
 })
+
+describe('valor verdadero', () => {
+  it('visible por defecto; se puede ocultar y se conserva al cambiar configuración', () => {
+    const { c } = setup()
+    expect(c.getState().showTrueValue).toBe(true)
+    c.setShowTrueValue(false)
+    c.setN(50)
+    c.setFamily('uniform')
+    c.reset()
+    expect(c.getState().showTrueValue).toBe(false)
+  })
+})
