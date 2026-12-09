@@ -17,6 +17,12 @@ Visualizaciones publicadas:
   para la diferencia. Dos normales: μ₁ − μ₂ con Welch (gl de Satterthwaite sin redondear). Dos
   Bernoulli: p₁ − p₂ con Wald y con Agresti–Caffo. Los tres ofrecen su nivel exacto, calculado sin
   simular.
+- **Tests de hipótesis** (una población): cada muestra aporta su estadístico y su decisión. Un
+  gráfico compara el histograma de los estadísticos con su densidad bajo H₀ y la región de
+  rechazo, y una barra muestra qué proporción rechaza H₀: errores de tipo I si H₀ es verdadera,
+  potencia si es falsa. Normal: z y t para μ, χ² para σ². Bernoulli: test z (score) para p.
+  Las tres alternativas; cambiar α, H₁ o el valor de H₀ recalcula sin generar muestras nuevas.
+  La probabilidad exacta de rechazar (potencia o nivel real) es opcional.
 
 ## Desarrollo
 
@@ -46,19 +52,21 @@ una herramienta de revisión: el sitio no la necesita.
 src/
   core/            matemática pura y testeable: distribuciones, muestreo, estimadores,
                    densidades exactas, cuantiles (normal, t, χ²), procedimientos de intervalos
-                   de una y dos poblaciones, interpolación de Chebyshev, cuadratura,
-                   formato de números, dominios y geometría de gráficos
+                   de una y dos poblaciones, tests de hipótesis, interpolación de Chebyshev,
+                   cuadratura, formato de números, dominios y geometría de gráficos
   components/      piezas reutilizables: gráficos SVG, controles, reloj y planificador, KaTeX,
-                   motor de réplicas, población y muestra, pila de intervalos y barra de cobertura
+                   motor de réplicas, población y muestra, pila de intervalos, barra de cobertura
+                   (o de rechazos) y gráfico del estadístico de prueba
   visualizations/
     sampling-distributions/   VIS-01: estado, controlador, vista y referencias teóricas
     confidence-intervals/     VIS-02: estado, controlador, vista y fórmulas
     two-sample-intervals/     VIS-03: dos poblaciones, mismo esquema que VIS-02
+    hypothesis-tests/         VIS-04: tests de hipótesis, mismo esquema que VIS-02
   pages/           página inicial
   routes.ts        navegación por hash (compatible con GitHub Pages)
 ```
 
-Las visualizaciones futuras (tests de hipótesis, estadística bayesiana) reutilizan `core` y
+Las visualizaciones futuras (tests para dos poblaciones, estadística bayesiana) reutilizan `core` y
 `components`.
 
 ## Publicación

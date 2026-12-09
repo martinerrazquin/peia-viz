@@ -36,7 +36,7 @@ const entries: Entry[] = [
   },
   {
     href: routeHash['hypothesis-tests'],
-    title: 'Tests de hipótesis',
+    title: 'Tests para una población',
     topic: 'Tests de hipótesis',
     description:
       'Repetí un test con muchas muestras: con H₀ verdadera los rechazos son errores de tipo I; con H₀ falsa, ' +

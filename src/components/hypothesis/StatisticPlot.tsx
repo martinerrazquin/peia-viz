@@ -128,7 +128,7 @@ export function StatisticPlot({
   const description =
     statistics.length === 0
       ? `Sin estadísticos todavía. Se rechaza H₀ si ${statisticSymbol} cae más allá de ${criticalText}.`
-      : `${formatInteger(statistics.length)} estadísticos; ${formatInteger(rejected)} en la región de rechazo; último ${formatNumber(lastValue as number)}.`
+      : `${formatInteger(statistics.length)} ${statistics.length === 1 ? 'estadístico' : 'estadísticos'}; ${formatInteger(rejected)} en la región de rechazo; último ${formatNumber(lastValue as number)}.`
 
   return (
     <div className="statistic-plot">
