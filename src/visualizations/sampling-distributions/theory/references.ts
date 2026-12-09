@@ -16,6 +16,7 @@ import {
   scaledBetaN1Pdf,
   scaledChiSquarePdf,
 } from '../../../core/statistics/densities'
+import { numericQuantile } from '../../../core/statistics/quantile'
 
 export type Exactness = 'exact' | 'approximate'
 
@@ -26,7 +27,7 @@ export interface DensityReference {
   tex: string
   /** Soporte matemático [inferior, superior] (puede ser infinito). */
   support: [number, number]
-  /** Intervalo finito que contiene prácticamente toda la masa (para escalas). */
+  /** Intervalo finito con la masa relevante (cuantil 0,99; 0,95 en colas pesadas). Sólo para escalas. */
   relevantRange: [number, number]
   density: (x: number) => number
   /** Punto donde la densidad no está acotada (se evalúa sólo en puntos interiores). */
@@ -56,8 +57,8 @@ function chiSquareReference(
   nu: number,
   tex: string,
 ): DensityReference {
-  // Media a·ν, desvío a·√(2ν): cola derecha amplia para incluir picos y asimetría.
-  const upper = scale * (nu + 6 * Math.sqrt(2 * nu) + 6)
+  // Cuantil 0,99 (numérico; sólo sugiere la escala del eje).
+  const upper = numericQuantile((y) => scaledChiSquarePdf(y, scale, nu), 0, scale * (nu + 3 * Math.sqrt(2 * nu)), 0.99)
   return {
     measure: 'pdf',
     exactness: 'exact',
@@ -167,8 +168,9 @@ export function exactReference(
         exactness: 'exact',
         tex,
         support: [0, Infinity],
-        // Cola derecha pesada (con n = 1 la esperanza es infinita): cuantil 0,99 como rango relevante.
-        relevantRange: [0, inverseGammaQuantile(0.99, n, beta)],
+        // Cola derecha pesada (con n = 1 la esperanza es infinita): el rango relevante llega al
+        // cuantil 0,95 (decisión del docente); lo que excede se señala como desborde.
+        relevantRange: [0, inverseGammaQuantile(0.95, n, beta)],
         density: (y) => inverseGammaPdf(y, n, beta),
       }
     }

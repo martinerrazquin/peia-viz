@@ -173,7 +173,7 @@ describe('Exponencial / inversa de la media: λ̂ = n/ΣXᵢ', () => {
     expect(inverseGammaCdf(1.3, 5, 5)).toBeCloseTo(simpson(ref.density, 1e-12, 1.3), 9)
     const q = inverseGammaQuantile(0.99, 5, 5)
     expect(inverseGammaCdf(q, 5, 5)).toBeCloseTo(0.99, 10)
-    expect(ref.relevantRange[1]).toBeCloseTo(q, 12)
+    expect(ref.relevantRange[1]).toBeCloseTo(inverseGammaQuantile(0.95, 5, 5), 12)
     // n = 1: cuantil cerrado λ/(−ln p)
     expect(inverseGammaQuantile(0.99, 1, 1)).toBeCloseTo(1 / -Math.log(0.99), 8)
   })

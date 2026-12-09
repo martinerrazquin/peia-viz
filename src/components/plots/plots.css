@@ -1,0 +1,228 @@
+/* Gramática gráfica compartida (lineamientos §5). Colores desde tokens. */
+
+.plot {
+  display: block;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+
+.axis-line,
+.axis-tick {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.grid-line {
+  stroke: var(--color-grid);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.axis-text {
+  font-size: 12px;
+  fill: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.axis-label {
+  font-size: 12px;
+  fill: var(--color-text-secondary);
+}
+
+/* Curvas */
+.curve-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.curve-population .curve-line {
+  stroke: var(--color-population);
+}
+
+.curve-population .curve-area {
+  fill: var(--color-population);
+  opacity: 0.12;
+}
+
+.curve-reference .curve-line {
+  stroke: var(--color-reference);
+}
+
+.curve-approximation .curve-line {
+  stroke: var(--color-reference);
+  stroke-dasharray: 6 4;
+}
+
+/* Masas de probabilidad */
+.stem-line {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.stems-population .stem-line {
+  stroke: var(--color-population);
+}
+
+.stems-population .stem-head {
+  fill: var(--color-population);
+}
+
+.stems-reference .stem-line {
+  stroke: var(--color-reference);
+  stroke-width: 1.5;
+}
+
+.stems-reference .stem-head {
+  fill: var(--color-bg);
+  stroke: var(--color-reference);
+  stroke-width: 1.5;
+}
+
+/* Muestra */
+.sample-dot {
+  fill: var(--color-observation);
+}
+
+.sample-count-bar {
+  fill: var(--color-observation);
+}
+
+.sample-count-text {
+  font-size: 12px;
+  fill: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Estimaciones acumuladas */
+.estimate-dot {
+  fill: var(--color-accumulation);
+}
+
+.estimate-dot.is-last {
+  fill: var(--color-observation);
+}
+
+.estimate-bar {
+  fill: var(--color-accumulation);
+  opacity: 0.85;
+}
+
+.estimate-bar.is-faint {
+  opacity: 0.35;
+}
+
+.last-estimate-marker {
+  fill: var(--color-observation);
+}
+
+/* Parámetro verdadero */
+.true-value-line {
+  stroke: var(--color-true-param);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.true-value-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--color-text);
+}
+
+/* Desborde y notas */
+.overflow-arrow {
+  fill: var(--color-text-secondary);
+}
+
+.overflow-text,
+.plot-note {
+  font-size: 12px;
+  fill: var(--color-text-secondary);
+}
+
+/* Leyenda */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.legend-swatch {
+  flex: none;
+}
+
+.tone-population {
+  fill: var(--color-population);
+  stroke: var(--color-population);
+}
+
+.tone-observation {
+  fill: var(--color-observation);
+  stroke: var(--color-observation);
+}
+
+.tone-accumulation {
+  fill: var(--color-accumulation);
+  stroke: var(--color-accumulation);
+}
+
+.tone-reference {
+  fill: none;
+  stroke: var(--color-reference);
+  stroke-width: 2;
+}
+
+.tone-true-value {
+  stroke: var(--color-true-param);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.swatch-dot,
+.swatch-bar,
+.swatch-last {
+  stroke: none;
+}
+
+.swatch-dashed line {
+  stroke-dasharray: 5 3;
+}
+
+.swatch-stem circle {
+  fill: var(--color-bg);
+  stroke-width: 1.5;
+}
+
+/* Halo del color de fondo para que el texto se lea sobre barras y líneas. */
+.true-value-label,
+.plot-note,
+.overflow-text,
+.sample-count-text {
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* Tallos finos cuando la retícula es densa (n grande). */
+.stems-thin .stem-line {
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.stems-reference .stem-marker {
+  fill: var(--color-reference);
+}

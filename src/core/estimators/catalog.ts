@@ -23,6 +23,8 @@ export interface TargetSpec {
   id: TargetId
   /** Símbolo LaTeX del parámetro. */
   symbolTex: string
+  /** Símbolo en texto plano (etiquetas SVG). */
+  symbolText: string
   /** Etiqueta del grupo en el selector. */
   groupLabel: string
   /** ¿Mismas unidades que X? Entonces la distribución muestral comparte el eje x de la población. */
@@ -30,12 +32,12 @@ export interface TargetSpec {
 }
 
 export const targets: Record<TargetId, TargetSpec> = {
-  mu: { id: 'mu', symbolTex: '\\mu', groupLabel: 'Estimadores de μ', sameUnitsAsX: true },
-  sigma2: { id: 'sigma2', symbolTex: '\\sigma^2', groupLabel: 'Estimadores de σ²', sameUnitsAsX: false },
-  p: { id: 'p', symbolTex: 'p', groupLabel: 'Estimadores de p', sameUnitsAsX: true },
-  theta: { id: 'theta', symbolTex: '\\theta', groupLabel: 'Estimadores de θ', sameUnitsAsX: true },
+  mu: { id: 'mu', symbolTex: '\\mu', symbolText: 'μ', groupLabel: 'Estimadores de μ', sameUnitsAsX: true },
+  sigma2: { id: 'sigma2', symbolTex: '\\sigma^2', symbolText: 'σ²', groupLabel: 'Estimadores de σ²', sameUnitsAsX: false },
+  p: { id: 'p', symbolTex: 'p', symbolText: 'p', groupLabel: 'Estimadores de p', sameUnitsAsX: true },
+  theta: { id: 'theta', symbolTex: '\\theta', symbolText: 'θ', groupLabel: 'Estimadores de θ', sameUnitsAsX: true },
   // λ tiene unidades de 1/X: eje propio.
-  lambda: { id: 'lambda', symbolTex: '\\lambda', groupLabel: 'Estimadores de λ', sameUnitsAsX: false },
+  lambda: { id: 'lambda', symbolTex: '\\lambda', symbolText: 'λ', groupLabel: 'Estimadores de λ', sameUnitsAsX: false },
 }
 
 export interface EstimatorDefinition {
