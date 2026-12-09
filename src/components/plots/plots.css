@@ -196,6 +196,44 @@
   stroke-width: 1;
 }
 
+.tone-posterior {
+  fill: var(--color-posterior);
+  stroke: var(--color-posterior);
+}
+
+.swatch-area.tone-posterior {
+  fill-opacity: 0.18;
+  stroke-width: 1.5;
+}
+
+.tone-credible {
+  fill: var(--color-posterior);
+  fill-opacity: 0.42;
+  stroke: none;
+}
+
+.tone-prior {
+  fill: none;
+  stroke: var(--color-prior);
+  stroke-width: 2;
+}
+
+.tone-likelihood {
+  fill: var(--color-likelihood);
+  stroke: var(--color-likelihood);
+  stroke-width: 2;
+}
+
+.swatch-true-value.tone-posterior {
+  stroke-width: 2;
+}
+
+.swatch-dotted line {
+  stroke-dasharray: 0.5 4;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
 .tone-reference {
   fill: none;
   stroke: var(--color-reference);

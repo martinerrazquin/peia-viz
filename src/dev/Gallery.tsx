@@ -15,6 +15,7 @@ import { PopulationPlot } from '../components/experiment/PopulationPlot'
 import { SamplePlot } from '../components/experiment/SamplePlot'
 import { SamplingDistributionPlot } from '../visualizations/sampling-distributions/plots/SamplingDistributionPlot'
 import { approximateReference, exactReference } from '../visualizations/sampling-distributions/theory/references'
+import { BayesGallery } from './BayesGallery'
 import { HypothesisGallery } from './HypothesisGallery'
 import { IntervalGallery } from './IntervalGallery'
 import './gallery.css'
@@ -99,6 +100,7 @@ export default function Gallery() {
   return (
     <div ref={ref} className="gallery">
       <h1>Galería de revisión (sólo desarrollo)</h1>
+      <BayesGallery />
       <HypothesisGallery />
       <IntervalGallery />
       <h2 className="gallery-section">Distribuciones muestrales (VIS-01)</h2>

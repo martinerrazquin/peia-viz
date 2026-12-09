@@ -1,0 +1,63 @@
+/* Gráfico del posterior (VIS-06). */
+
+.posterior-area {
+  fill: var(--color-posterior);
+  fill-opacity: 0.12;
+}
+
+.credible-area {
+  fill: var(--color-posterior);
+  fill-opacity: 0.26;
+}
+
+.posterior-line {
+  fill: none;
+  stroke: var(--color-posterior);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.prior-line {
+  fill: none;
+  stroke: var(--color-prior);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+  stroke-linejoin: round;
+}
+
+.likelihood-line {
+  fill: none;
+  stroke: var(--color-likelihood);
+  stroke-width: 2.5;
+  stroke-dasharray: 0.5 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.posterior-mean {
+  stroke: var(--color-posterior);
+  stroke-width: 2;
+}
+
+.posterior-map {
+  fill: var(--color-posterior);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+
+.mle-marker {
+  fill: var(--color-likelihood);
+  stroke: var(--color-bg);
+  stroke-width: 1.5;
+}
+
+.credible-bound {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--color-posterior);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}

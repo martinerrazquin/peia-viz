@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createSeededRandom } from '../random/seeded'
 import { sampleIID } from '../sampling/sample'
 import { contains } from '../intervals/coverage'
+import { distributionTex, distributionText } from './describe'
 import {
   betaCdf,
   betaPdf,
@@ -337,5 +338,16 @@ describe('cobertura frecuentista exacta', () => {
       expect(exact).toBeLessThan(0.9)
       expect(Math.abs(covered / B - exact)).toBeLessThan(4 * Math.sqrt((exact * (1 - exact)) / B))
     }
+  })
+})
+
+describe('nombres de las distribuciones', () => {
+  it('coma entre enteros, punto y coma si hay decimales', () => {
+    expect(distributionText(betaDistribution(9, 5))).toBe('Beta(9, 5)')
+    expect(distributionText(betaDistribution(0.5, 0.5))).toBe('Beta(0,5; 0,5)')
+    expect(distributionText(normalDistribution(6 / 7, 1 / Math.sqrt(3.5)))).toBe('N(0,8571; 0,5345²)')
+    expect(distributionText(gammaDistribution(7, 6))).toBe('Gamma(7, 6)')
+    expect(distributionTex(betaDistribution(9, 5))).toBe('\\operatorname{Beta}(9,\\, 5)')
+    expect(distributionTex(normalDistribution(0, 1))).toBe('\\mathcal{N}(0,\\, 1^2)')
   })
 })
