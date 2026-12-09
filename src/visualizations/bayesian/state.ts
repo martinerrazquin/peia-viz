@@ -13,7 +13,8 @@ import {
   EMPTY_SUMMARY,
   type SampleSummary,
 } from '../../core/bayes/conjugate'
-import { betaDistribution, gammaDistribution, normalDistribution } from '../../core/bayes/distribution'
+import { scaleLinear } from 'd3-scale'
+import { betaDistribution, gammaDistribution, normalDistribution, quantileOf } from '../../core/bayes/distribution'
 import { distributions, type PopulationModel } from '../../core/distributions/registry'
 import { CONFIDENCE_LEVELS, DEFAULT_LEVEL_INDEX } from '../../core/intervals/levels'
 import { padDomain, populationSpan, type Domain } from '../../core/plotting/domains'
@@ -174,12 +175,36 @@ export function populationDomainOf(population: PopulationModel): Domain {
   return padDomain(populationSpan(population), pad)
 }
 
-/** Eje del parámetro. p: [0, 1]. (Normal y exponencial: etapa 4.) */
-export function parameterDomainOf(state: Pick<UpdateState, 'family'>): Domain {
-  switch (state.family) {
+/**
+ * Eje del parámetro, fijo por configuración (no depende de n, para que se vea
+ * cómo se angosta el posterior):
+ * - p: [0, 1];
+ * - μ: μ ± 3σ (ahí cae la verosimilitud de cualquier muestra razonable) unido
+ *   al 99 % central de la prior, recortado a m₀ ± 3σ si la prior es muy vaga;
+ * - λ: desde 0 hasta el mayor entre 4λ y el cuantil 0,95 de la prior.
+ */
+export function parameterDomainOf(state: Pick<UpdateState, 'family' | 'hyper' | 'population'>): Domain {
+  const model = conjugateModelOf(state)
+  switch (model.family) {
     case 'bernoulli':
       return [0, 1]
-    default:
-      return [0, 1]
+    case 'normal': {
+      const mu = trueParameter(state.population)
+      const { sigma } = model
+      // El 99 % central de la prior, pero a lo sumo ±3σ alrededor de su media: una prior vaga es casi
+      // plana y no hace falta verla entera.
+      const half = Math.min((quantileOf(model.prior, 0.995) - quantileOf(model.prior, 0.005)) / 2, 3 * sigma)
+      const m0 = model.prior.mean
+      return niceDomain([Math.min(mu - 3 * sigma, m0 - half), Math.max(mu + 3 * sigma, m0 + half)])
+    }
+    case 'exponential': {
+      const lambda = trueParameter(state.population)
+      return niceDomain([0, Math.max(4 * lambda, quantileOf(model.prior, 0.95))])
+    }
   }
+}
+
+function niceDomain(domain: Domain): Domain {
+  const [a, b] = scaleLinear().domain(domain).nice(8).domain() as [number, number]
+  return [a, b]
 }

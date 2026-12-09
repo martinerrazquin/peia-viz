@@ -50,3 +50,10 @@
   font-weight: 600;
   color: var(--color-text);
 }
+
+.posterior-detail {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  overflow-x: auto;
+}

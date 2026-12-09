@@ -33,7 +33,7 @@ import {
   PRIOR_SPECS,
 } from './config'
 import { FallingObservations } from './FallingObservations'
-import { dataText, priorWeightText, updateTex } from './formulas'
+import { dataText, detailTex, priorWeightText, updateTex } from './formulas'
 import {
   activePreset,
   conjugateModelOf,
@@ -45,7 +45,7 @@ import {
   trueParameter,
   updateReducer,
 } from './state'
-import { PARAMETER_SYMBOL } from './texts'
+import { FAMILY_NOTE, PARAMETER_SYMBOL } from './texts'
 import './bayesian.css'
 
 const familyOptions: SelectOption[] = OFFERED_FAMILIES.map((f) => ({ value: f, label: distributions[f].name }))
@@ -71,7 +71,7 @@ export function BayesianView() {
   const level = levelOf(state.levelIndex)
   const truth = trueParameter(population)
   const populationDomain = useMemo(() => populationDomainOf(population), [population])
-  const parameterDomain = parameterDomainOf(state)
+  const parameterDomain = useMemo(() => parameterDomainOf(state), [state.family, state.hyper, state.population]) // eslint-disable-line react-hooks/exhaustive-deps
   const popGeometry = useMemo(() => populationGeometry(population, populationDomain), [population, populationDomain])
 
   // Valores reales (fórmula, lecturas, anuncio)…
@@ -117,6 +117,7 @@ export function BayesianView() {
   const commit = useCallback((id: number) => dispatch({ type: 'commit', id }), [])
   const toggle = (key: DisplayToggle) => (value: boolean) => dispatch({ type: 'display', key, value })
 
+  const detail = detailTex(model, data)
   const full = remainingObservations(state) <= 0
   const preset = activePreset(family, state.hyper)
   const announcement =
@@ -256,6 +257,11 @@ export function BayesianView() {
               />
             </div>
           </div>
+          {detail && (
+            <p className="posterior-detail">
+              <TeX tex={detail} />
+            </p>
+          )}
           <fieldset className="posterior-toggles">
             <legend className="visually-hidden">Qué mostrar en el gráfico</legend>
             <Checkbox id="show-mean" checked={display.mean} onChange={toggle('mean')}>
@@ -340,6 +346,7 @@ export function BayesianView() {
             Cambiar la prior no cambia la muestra: el posterior se recalcula con los mismos datos. Así se ve cuánto pesa
             la prior, que vale como una cantidad de observaciones previas.
           </p>
+          {FAMILY_NOTE[family] && <p>{FAMILY_NOTE[family]}</p>}
         </div>
       </details>
     </article>

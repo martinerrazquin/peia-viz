@@ -7,8 +7,8 @@ export const MAX_OBSERVATIONS = 1000
 /** Tamaño del lote del botón «+10». */
 export const BATCH_OBSERVATIONS = 10
 
-/** Familias ofrecidas (se agregan de a una por etapa). */
-export const OFFERED_FAMILIES: readonly BayesFamily[] = ['bernoulli']
+/** Familias ofrecidas. */
+export const OFFERED_FAMILIES: readonly BayesFamily[] = ['bernoulli', 'normal', 'exponential']
 
 /** Población por defecto de cada modelo. */
 export function defaultPopulation(family: BayesFamily): PopulationModel {
@@ -69,16 +69,25 @@ export const PRIOR_SPECS: Readonly<Record<BayesFamily, PriorSpec>> = {
       { id: 'm0', symbolTex: 'm_0', label: 'Media de la prior m₀', min: -10, max: 10, step: 0.1 },
       { id: 's0', symbolTex: 's_0', label: 'Desvío de la prior s₀', min: 0.1, max: 10, step: 0.1 },
     ],
-    presets: [{ id: 'default', label: 'N(0, 1²)', values: { m0: 0, s0: 1 } }],
-    defaultPreset: 'default',
+    presets: [
+      { id: 'vague', label: 'Vaga', values: { m0: 0, s0: 10 } },
+      { id: 'weak', label: 'Débil, centrada en 0', values: { m0: 0, s0: 2 } },
+      { id: 'moderate', label: 'Moderada, centrada en 0', values: { m0: 0, s0: 1 } },
+      { id: 'strong', label: 'Fuerte, centrada en 0', values: { m0: 0, s0: 0.5 } },
+    ],
+    defaultPreset: 'moderate',
   },
   exponential: {
     hyperparameters: [
       { id: 'alpha', symbolTex: '\\alpha', label: 'Forma α de la prior Gamma', min: 0.5, max: 50, step: 0.5 },
       { id: 'beta', symbolTex: '\\beta', label: 'Tasa β de la prior Gamma', min: 0.5, max: 50, step: 0.5 },
     ],
-    presets: [{ id: 'default', label: 'Gamma(2, 2)', values: { alpha: 2, beta: 2 } }],
-    defaultPreset: 'default',
+    presets: [
+      { id: 'vague', label: 'Vaga, media 1', values: { alpha: 0.5, beta: 0.5 } },
+      { id: 'weak', label: 'Débil, media 1', values: { alpha: 2, beta: 2 } },
+      { id: 'strong', label: 'Fuerte, media 1', values: { alpha: 20, beta: 20 } },
+    ],
+    defaultPreset: 'weak',
   },
 }
 

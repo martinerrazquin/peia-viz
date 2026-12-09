@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { posteriorOf } from '../../core/bayes/conjugate'
-import { betaDistribution } from '../../core/bayes/distribution'
+import { betaDistribution, gammaDistribution, normalDistribution } from '../../core/bayes/distribution'
 import { MAX_OBSERVATIONS } from './config'
+import { dataText, detailTex, priorWeightText, updateTex } from './formulas'
 import {
   activePreset,
   conjugateModelOf,
   initialUpdateState,
+  parameterDomainOf,
   remainingObservations,
   type UpdateState,
   updateReducer,
@@ -83,5 +85,74 @@ describe('modo actualización', () => {
     expect(s.levelIndex).toBe(3)
     expect(s.display.map).toBe(true)
     expect(run(s, { type: 'level', index: 9 })).toBe(s)
+  })
+})
+
+describe('modelos Normal y Gamma–Exponencial', () => {
+  it('cambiar de modelo pone su población y su prior por defecto, y conserva nivel y toggles', () => {
+    const before = run(initialUpdateState(), { type: 'level', index: 0 }, { type: 'display', key: 'map', value: true })
+    const normal = run(before, { type: 'family', family: 'normal' })
+    expect(normal.population).toEqual({ family: 'normal', params: { mu: 1, sigma: 2 } })
+    expect(conjugateModelOf(normal)).toEqual({ family: 'normal', prior: normalDistribution(0, 1), sigma: 2 })
+    expect(normal.levelIndex).toBe(0)
+    expect(normal.display.map).toBe(true)
+    const exponential = run(normal, { type: 'family', family: 'exponential' })
+    expect(conjugateModelOf(exponential)).toEqual({ family: 'exponential', prior: gammaDistribution(2, 2) })
+  })
+
+  it('el σ del modelo normal es el de la población', () => {
+    const s = run(initialUpdateState('normal'), { type: 'param', id: 'sigma', value: 3 })
+    const model = conjugateModelOf(s)
+    expect(model.family === 'normal' && model.sigma).toBe(3)
+  })
+
+  it('ejes del parámetro: no dependen de la muestra y contienen al valor verdadero y a la prior', () => {
+    expect(parameterDomainOf(initialUpdateState())).toEqual([0, 1])
+    const normal = initialUpdateState('normal')
+    const [n0, n1] = parameterDomainOf(normal)
+    expect(n0).toBeLessThanOrEqual(-5)
+    expect(n1).toBeGreaterThanOrEqual(7)
+    const withData = run(normal, { type: 'draw', values: [1, 2, 3] }, { type: 'commit', id: 1 })
+    expect(parameterDomainOf(withData)).toEqual([n0, n1])
+    // Una prior muy vaga no aplasta todo: se recorta a m₀ ± 3σ.
+    const vague = run(normal, { type: 'hyper', id: 's0', value: 10 })
+    expect(parameterDomainOf(vague)).toEqual([-6, 8])
+    // Una prior informativa lejos de μ se ve entera.
+    const far = run(normal, { type: 'hyper', id: 'm0', value: -10 })
+    expect(parameterDomainOf(far)[0]).toBeLessThanOrEqual(-12.6)
+    const [e0, e1] = parameterDomainOf(initialUpdateState('exponential'))
+    expect(e0).toBe(0)
+    expect(e1).toBe(4)
+  })
+})
+
+describe('fórmulas', () => {
+  it('Bernoulli, Gamma y Normal con números', () => {
+    const beta = conjugateModelOf(initialUpdateState())
+    expect(updateTex(beta, { n: 10, sum: 7 })).toBe(
+      '\\operatorname{Beta}(2,\\, 2) \\;\\longrightarrow\\; \\operatorname{Beta}(2 + 7,\\; 2 + 3) = \\operatorname{Beta}(9,\\, 5)',
+    )
+    expect(updateTex(beta, { n: 0, sum: 0 })).toContain('\\text{posterior} = \\text{prior}')
+    const gamma = conjugateModelOf(initialUpdateState('exponential'))
+    expect(updateTex(gamma, { n: 5, sum: 4.13 })).toContain('\\operatorname{Gamma}(2 + 5;\\; 2 + 4{,}13)')
+    const normal = conjugateModelOf(initialUpdateState('normal'))
+    const detail = detailTex(normal, { n: 10, sum: 12 }) ?? ''
+    expect(detail).toContain('= 3{,}5')
+    expect(detail).toContain('= 0{,}8571')
+    expect(detailTex(beta, { n: 10, sum: 7 })).toBeNull()
+  })
+
+  it('peso de la prior y datos en texto', () => {
+    expect(priorWeightText(conjugateModelOf(initialUpdateState()))).toBe(
+      'Vale como 4 observaciones previas: 2 éxitos y 2 fracasos.',
+    )
+    expect(priorWeightText(conjugateModelOf(initialUpdateState('normal')))).toBe(
+      'Vale como σ²/s₀² = 4 observaciones previas con media 0.',
+    )
+    expect(priorWeightText(conjugateModelOf(initialUpdateState('exponential')))).toBe(
+      'Vale como 2 observaciones previas que suman 2.',
+    )
+    expect(dataText('bernoulli', { n: 1, sum: 1 })).toBe('1 éxito en 1 observación')
+    expect(dataText('normal', { n: 10, sum: 12 })).toBe('10 observaciones, x̄ = 1,2')
   })
 })
