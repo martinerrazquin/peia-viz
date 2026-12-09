@@ -156,3 +156,36 @@ describe('fórmulas', () => {
     expect(dataText('normal', { n: 10, sum: 12 })).toBe('10 observaciones, x̄ = 1,2')
   })
 })
+
+describe('reproducción continua', () => {
+  const step = (s: UpdateState, x: number) => {
+    const drawn = updateReducer(s, { type: 'draw', values: [x] })
+    return updateReducer(drawn, { type: 'commit', id: drawn.pending?.id ?? -1 })
+  }
+
+  it('sigue con la prior, el nivel y la velocidad; se detiene al vaciar la muestra o cambiar la población', () => {
+    let s = updateReducer(initialUpdateState(), { type: 'play', playing: true })
+    expect(s.playing).toBe(true)
+    s = step(step(s, 1), 0)
+    s = updateReducer(s, { type: 'preset', values: { a: 1, b: 1 } })
+    s = updateReducer(s, { type: 'level', index: 2 })
+    s = updateReducer(s, { type: 'speed', speed: 2 })
+    expect(s.playing).toBe(true)
+    expect(s.data).toEqual({ n: 2, sum: 1 })
+    expect(updateReducer(s, { type: 'clear' }).playing).toBe(false)
+    expect(updateReducer(s, { type: 'param', id: 'p', value: 0.5 }).playing).toBe(false)
+    const other = updateReducer(s, { type: 'family', family: 'normal' })
+    expect(other.playing).toBe(false)
+    expect(other.speed).toBe(2)
+  })
+
+  it('se detiene sola al llenar la muestra y no arranca si está llena', () => {
+    let s = updateReducer(initialUpdateState(), { type: 'draw', values: Array.from({ length: MAX_OBSERVATIONS - 1 }, () => 0) })
+    s = updateReducer(s, { type: 'commit', id: s.pending?.id ?? -1 })
+    s = updateReducer(s, { type: 'play', playing: true })
+    s = step(s, 1)
+    expect(s.observations).toHaveLength(MAX_OBSERVATIONS)
+    expect(s.playing).toBe(false)
+    expect(updateReducer(s, { type: 'play', playing: true }).playing).toBe(false)
+  })
+})

@@ -26,6 +26,8 @@ import {
   PRIOR_SPECS,
 } from './config'
 
+import type { Speed } from '../../components/experiment/runner'
+
 export type Hyperparameters = Readonly<Record<string, number>>
 
 export interface PendingDraw {
@@ -44,6 +46,9 @@ export interface UpdateState {
   readonly levelIndex: number
   readonly display: Readonly<Record<DisplayToggle, boolean>>
   readonly nextId: number
+  /** Reproducción continua: agrega observaciones de a una hasta pausar o llenar la muestra. */
+  readonly playing: boolean
+  readonly speed: Speed
 }
 
 export type UpdateAction =
@@ -56,6 +61,8 @@ export type UpdateAction =
   | { type: 'clear' }
   | { type: 'level'; index: number }
   | { type: 'display'; key: DisplayToggle; value: boolean }
+  | { type: 'play'; playing: boolean }
+  | { type: 'speed'; speed: Speed }
 
 function defaultHyper(family: BayesFamily): Hyperparameters {
   const spec = PRIOR_SPECS[family]
@@ -73,17 +80,23 @@ export function initialUpdateState(family: BayesFamily = 'bernoulli'): UpdateSta
     levelIndex: DEFAULT_LEVEL_INDEX,
     display: DEFAULT_DISPLAY,
     nextId: 1,
+    playing: false,
+    speed: 1,
   }
 }
 
-const emptySample = { observations: [], data: EMPTY_SUMMARY, pending: null } as const
+// Vaciar la muestra también detiene la reproducción.
+const emptySample = { observations: [], data: EMPTY_SUMMARY, pending: null, playing: false } as const
 
 /** Confirma la tanda pendiente (si la hay): sus observaciones pasan a la muestra. */
 function commitPending(state: UpdateState): UpdateState {
   if (!state.pending) return state
   let data = state.data
   for (const x of state.pending.values) data = addObservation(data, x)
-  return { ...state, observations: [...state.observations, ...state.pending.values], data, pending: null }
+  const observations = [...state.observations, ...state.pending.values]
+  // Con la muestra llena, la reproducción se detiene sola.
+  const playing = state.playing && observations.length < MAX_OBSERVATIONS
+  return { ...state, observations, data, pending: null, playing }
 }
 
 /** Lugar que queda en la muestra, contando la tanda pendiente. */
@@ -95,7 +108,13 @@ export function updateReducer(state: UpdateState, action: UpdateAction): UpdateS
   switch (action.type) {
     case 'family':
       if (action.family === state.family) return state
-      return { ...initialUpdateState(action.family), display: state.display, levelIndex: state.levelIndex, nextId: state.nextId }
+      return {
+        ...initialUpdateState(action.family),
+        display: state.display,
+        levelIndex: state.levelIndex,
+        nextId: state.nextId,
+        speed: state.speed,
+      }
     case 'param': {
       // Otra población: la muestra anterior ya no corresponde.
       const params = { ...state.population.params, [action.id]: action.value }
@@ -121,6 +140,11 @@ export function updateReducer(state: UpdateState, action: UpdateAction): UpdateS
       return CONFIDENCE_LEVELS[action.index] ? { ...state, levelIndex: action.index } : state
     case 'display':
       return { ...state, display: { ...state.display, [action.key]: action.value } }
+    case 'play':
+      if (action.playing === state.playing) return state
+      return { ...state, playing: action.playing && remainingObservations(state) > 0 }
+    case 'speed':
+      return { ...state, speed: action.speed }
   }
 }
 

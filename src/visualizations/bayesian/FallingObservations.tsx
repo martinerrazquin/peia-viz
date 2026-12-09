@@ -22,24 +22,28 @@ interface FallingObservationsProps {
   domain: Domain
   population: PopulationGeometry
   discrete: boolean
+  /** Velocidad de reproducción: 2 cae en la mitad del tiempo. */
+  speed?: number
   onDone: (id: number) => void
 }
 
-export function FallingObservations({ pending, observations, geometry: g, domain, population, discrete, onDone }: FallingObservationsProps) {
+export function FallingObservations({ pending, observations, geometry: g, domain, population, discrete, speed = 1, onDone }: FallingObservationsProps) {
   const [elapsed, setElapsed] = useState(0)
+  // La velocidad se toma al empezar la caída: cambiarla a mitad de camino no la reinicia.
+  const [rate] = useState(speed)
   const count = pending.values.length
   const total = FALL_MS + FALL_STAGGER_MS * (count - 1)
 
   useEffect(() => {
     const start = performance.now()
     let handle = requestAnimationFrame(function step(now) {
-      const t = now - start
+      const t = (now - start) * rate
       setElapsed(t)
       if (t < total) handle = requestAnimationFrame(step)
       else onDone(pending.id)
     })
     return () => cancelAnimationFrame(handle)
-  }, [pending.id, total, onDone])
+  }, [pending.id, total, rate, onDone])
 
   // Disposición final de la muestra con la tanda incluida: se calcula una vez, no en cada cuadro.
   const sample = useMemo(

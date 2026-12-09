@@ -30,7 +30,7 @@ Visualizaciones publicadas:
   rechazar se calcula sin simular (integral doble para Welch, suma doble para el combinado).
 - **Estadística bayesiana**: prior conjugada, verosimilitud y posterior para p (Beta–Bernoulli),
   μ con σ conocida (Normal–Normal) y λ (Gamma–Exponencial). En «Actualización» la muestra crece
-  de a una observación o de a diez y el posterior se recalcula; muestra la media a posteriori,
+  de a una observación, de a diez o en forma continua con «Iniciar», y el posterior se recalcula; muestra la media a posteriori,
   el MAP, el estimador de máxima verosimilitud y el intervalo de credibilidad de colas iguales.
   En «Repetición» cada muestra de tamaño n aporta su intervalo de credibilidad a una pila y una
   barra muestra qué proporción contiene al parámetro. La cobertura frecuentista exacta es

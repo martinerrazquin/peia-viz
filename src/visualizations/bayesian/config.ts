@@ -111,4 +111,8 @@ export const DEFAULT_DISPLAY: Readonly<Record<DisplayToggle, boolean>> = {
 /** Duraciones de la animación (ms): caída de las observaciones y transformación del posterior. */
 export const FALL_MS = 550
 export const FALL_STAGGER_MS = 45
+/** Reproducción continua a 1×: pausa entre la llegada de una observación y la caída de la siguiente. */
+export const PLAY_PAUSE_MS = 150
+/** Ritmo a 1× sin animación (movimiento reducido): lo mismo que dura un ciclo animado. */
+export const PLAY_STEP_MS = FALL_MS + PLAY_PAUSE_MS
 export const MORPH_MS = 450

@@ -48,7 +48,7 @@ export interface PlaybackControlsProps {
   status?: ReactNode
 }
 
-function PlayIcon() {
+export function PlayIcon() {
   return (
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
       <path d="M2.5 1.5 L10.5 6 L2.5 10.5 Z" fill="currentColor" />
@@ -56,7 +56,7 @@ function PlayIcon() {
   )
 }
 
-function PauseIcon() {
+export function PauseIcon() {
   return (
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
       <rect x="2" y="1.5" width="3" height="9" rx="0.5" fill="currentColor" />
@@ -111,16 +111,30 @@ export function PlaybackControls({
           <span>Reiniciar</span>
         </ActionButton>
       </div>
-      <fieldset className="segmented">
-        <legend>Velocidad</legend>
-        {speeds.map((s) => (
-          <label key={s} className={`segmented-option${s === speed ? ' is-selected' : ''}`}>
-            <input type="radio" name="speed" value={s} checked={s === speed} onChange={() => onSpeed(s)} />
-            <span>{formatSpeed(s)}</span>
-          </label>
-        ))}
-      </fieldset>
+      <SpeedSelector speeds={speeds} speed={speed} onSpeed={onSpeed} formatSpeed={formatSpeed} />
       {status && <div className="playback-status">{status}</div>}
     </div>
+  )
+}
+
+interface SpeedSelectorProps {
+  speeds: readonly number[]
+  speed: number
+  onSpeed: (speed: number) => void
+  formatSpeed: (speed: number) => string
+}
+
+/** Selector segmentado de velocidad. */
+export function SpeedSelector({ speeds, speed, onSpeed, formatSpeed }: SpeedSelectorProps) {
+  return (
+    <fieldset className="segmented">
+      <legend>Velocidad</legend>
+      {speeds.map((s) => (
+        <label key={s} className={`segmented-option${s === speed ? ' is-selected' : ''}`}>
+          <input type="radio" name="speed" value={s} checked={s === speed} onChange={() => onSpeed(s)} />
+          <span>{formatSpeed(s)}</span>
+        </label>
+      ))}
+    </fieldset>
   )
 }

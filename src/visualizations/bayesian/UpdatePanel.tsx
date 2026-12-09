@@ -1,10 +1,11 @@
-import { type Dispatch, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type Dispatch, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { prefersReducedMotion, useTweenedVector } from '../../components/animation/useTweened'
 import { PosteriorPlot } from '../../components/bayes/PosteriorPlot'
 import { Checkbox } from '../../components/controls/Checkbox'
-import { ActionButton } from '../../components/controls/PlaybackControls'
+import { ActionButton, PauseIcon, PlayIcon, SpeedSelector } from '../../components/controls/PlaybackControls'
 import { StepSlider } from '../../components/controls/StepSlider'
 import { populationGeometry } from '../../components/experiment/geometry'
+import { type Speed, SPEEDS } from '../../components/experiment/runner'
 import { ParameterSliders } from '../../components/experiment/ParameterSliders'
 import { PopulationPlot } from '../../components/experiment/PopulationPlot'
 import { SamplePlot } from '../../components/experiment/SamplePlot'
@@ -18,7 +19,7 @@ import { distributions, withModel } from '../../core/distributions/registry'
 import { formatNumber, formatPercent } from '../../core/format/number'
 import { browserRandom } from '../../core/random/random'
 import { sampleIID } from '../../core/sampling/sample'
-import { BATCH_OBSERVATIONS, type DisplayToggle, LEVELS, MAX_OBSERVATIONS, MORPH_MS, PARAMETER_LIMITS } from './config'
+import { BATCH_OBSERVATIONS, type DisplayToggle, LEVELS, MAX_OBSERVATIONS, MORPH_MS, PARAMETER_LIMITS, PLAY_PAUSE_MS, PLAY_STEP_MS } from './config'
 import { FallingObservations } from './FallingObservations'
 import { dataText, detailTex, updateTex } from './formulas'
 import { PriorStage } from './PriorStage'
@@ -50,7 +51,7 @@ export function UpdatePanel({ state, dispatch }: UpdatePanelProps) {
   const sampleRef = useRef<HTMLDivElement>(null)
   const [geometry, setGeometry] = useState<SamplingGeometry | null>(null)
 
-  const { family, population, data, display, pending } = state
+  const { family, population, data, display, pending, playing, speed } = state
   const def = distributions[population.family]
   const model = useMemo(() => conjugateModelOf(state), [state.family, state.hyper, state.population]) // eslint-disable-line react-hooks/exhaustive-deps
   const symbol = PARAMETER_SYMBOL[family]
@@ -100,6 +101,19 @@ export function UpdatePanel({ state, dispatch }: UpdatePanelProps) {
     // Sin animación, la tanda se suma enseguida.
     if (prefersReducedMotion()) dispatch({ type: 'commit', id: state.nextId })
   }
+  // Reproducción continua: cuando la observación anterior ya llegó, tras una pausa breve cae la siguiente.
+  const drawRef = useRef(draw)
+  useLayoutEffect(() => {
+    drawRef.current = draw
+  })
+  const filled = state.observations.length
+  useEffect(() => {
+    if (!playing || pending) return
+    const wait = (prefersReducedMotion() ? PLAY_STEP_MS : PLAY_PAUSE_MS) / speed
+    const timer = window.setTimeout(() => drawRef.current(1), wait)
+    return () => window.clearTimeout(timer)
+  }, [playing, pending, filled, speed])
+
   const commit = useCallback((id: number) => dispatch({ type: 'commit', id }), [dispatch])
   const toggle = (key: DisplayToggle) => (value: boolean) => dispatch({ type: 'display', key, value })
 
@@ -140,15 +154,25 @@ export function UpdatePanel({ state, dispatch }: UpdatePanelProps) {
             <h2 id="stage-sample">Muestra</h2>
             <span className="stage-formula">{dataText(family, data)}</span>
             <div className="stage-controls sample-actions">
-              <ActionButton primary onClick={() => draw(1)} disabled={full}>
+              <ActionButton primary onClick={() => dispatch({ type: 'play', playing: !playing })} disabled={!playing && full}>
+                {playing ? <PauseIcon /> : <PlayIcon />}
+                <span>{playing ? 'Pausar' : 'Iniciar'}</span>
+              </ActionButton>
+              <ActionButton onClick={() => draw(1)} disabled={full || playing}>
                 Una observación
               </ActionButton>
-              <ActionButton onClick={() => draw(BATCH_OBSERVATIONS)} disabled={full}>
+              <ActionButton onClick={() => draw(BATCH_OBSERVATIONS)} disabled={full || playing}>
                 +{BATCH_OBSERVATIONS} observaciones
               </ActionButton>
               <ActionButton onClick={() => dispatch({ type: 'clear' })} disabled={data.n === 0 && !pending}>
                 Nueva muestra
               </ActionButton>
+              <SpeedSelector
+                speeds={SPEEDS}
+                speed={speed}
+                onSpeed={(v) => dispatch({ type: 'speed', speed: v as Speed })}
+                formatSpeed={(v) => `${formatNumber(v)}×`}
+              />
             </div>
           </div>
           <div ref={sampleRef}>
@@ -241,13 +265,15 @@ export function UpdatePanel({ state, dispatch }: UpdatePanelProps) {
             domain={populationDomain}
             population={popGeometry}
             discrete={def.measure === 'pmf'}
+            speed={speed}
             onDone={commit}
           />
         )}
       </div>
 
       <p className="visually-hidden" aria-live="polite">
-        {pending ? '' : announcement}
+        {/* Durante la reproducción no se anuncia cada observación: se anuncia al pausar. */}
+        {pending || playing ? '' : announcement}
       </p>
 
       <details className="explanation">
@@ -269,8 +295,13 @@ export function UpdatePanel({ state, dispatch }: UpdatePanelProps) {
             intervalo con probabilidad 0,95 según el posterior.
           </p>
           <p>
+            «Iniciar» agrega observaciones de a una, sin parar, hasta que pauses o se llene la muestra: es como
+            apretar «Una observación» muchas veces seguidas. El posterior de cada paso es la prior del siguiente.
+          </p>
+          <p>
             Cambiar la prior no cambia la muestra: el posterior se recalcula con los mismos datos. Así se ve cuánto pesa
-            la prior, que vale como una cantidad de observaciones previas.
+            la prior, que vale como una cantidad de observaciones previas. Se puede mover también durante la
+            reproducción.
           </p>
           {FAMILY_NOTE[family] && <p>{FAMILY_NOTE[family]}</p>}
         </div>

@@ -46,8 +46,9 @@ export function BayesianView() {
 
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ update: null, repetition: null })
   const select = (next: Tab) => {
-    // Al salir de la repetición, la ejecución queda en pausa.
+    // Al cambiar de pestaña, la ejecución de la que se deja queda en pausa.
     if (next !== 'repetition') controller.pause()
+    else dispatch({ type: 'play', playing: false })
     setTab(next)
   }
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
