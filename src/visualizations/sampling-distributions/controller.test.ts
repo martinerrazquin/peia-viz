@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { createManualClock } from '../../components/animation/clock'
+import { createManualScheduler } from '../../components/animation/scheduler'
 import { countingRandom, createSeededRandom } from '../../core/random/seeded'
 import { PHASE_MS } from './config'
 import { SamplingController } from './controller'
-import { displayedEstimate, displayedSample, isRunning } from './state'
+import { canStartBatch, canStep, displayedEstimate, displayedSample, isRunning } from './state'
 
 const REPLICA_MS = Object.values(PHASE_MS).reduce((a, b) => a + b, 0)
 
 function setup(options: { maxEstimates?: number; seed?: number } = {}) {
   const clock = createManualClock(16)
   const counted = countingRandom(createSeededRandom(options.seed ?? 123))
-  const c = new SamplingController({ rng: counted.rng, clock, maxEstimates: options.maxEstimates })
-  return { c, clock, calls: counted.calls }
+  const scheduler = createManualScheduler(1)
+  const c = new SamplingController({ rng: counted.rng, clock, scheduler, maxEstimates: options.maxEstimates })
+  return { c, clock, scheduler, calls: counted.calls }
 }
 
 /** Avanza hasta un instante dentro de una fase de la réplica en curso. */
@@ -290,5 +292,148 @@ describe('toggles de teoría (§5)', () => {
     expect(c.getState().axes.estimatorOwn?.[0]).toBe(0)
     c.setEstimator('mean')
     expect(c.getState().axes.estimatorOwn).toBeNull()
+  })
+})
+
+describe('lotes +100 / +1000 (§6, §9.2)', () => {
+  /** Completa `k` réplicas individuales con el reloj manual. */
+  function stepTimes(c: SamplingController, clock: ReturnType<typeof createManualClock>, k: number) {
+    for (let i = 0; i < k; i++) {
+      c.step()
+      clock.advance(REPLICA_MS + 16)
+    }
+  }
+
+  it('+100 sobre B = 20 da B = 120 sin perder datos; +1000 agrega 1000', () => {
+    const { c, clock, scheduler } = setup()
+    stepTimes(c, clock, 20)
+    const before = [...c.getState().estimates]
+    expect(before).toHaveLength(20)
+    c.addBatch(100)
+    expect(c.getState().mode).toBe('batch')
+    expect(scheduler.flush()).toBeGreaterThan(1) // en varios bloques
+    const s = c.getState()
+    expect(s.estimates).toHaveLength(120)
+    expect(s.estimates.slice(0, 20)).toEqual(before)
+    expect(s.mode).toBe('idle')
+    expect(s.batch).toBeNull()
+    c.addBatch(1000)
+    scheduler.flush()
+    expect(c.getState().estimates).toHaveLength(1120)
+  })
+
+  it('actualiza por bloques y muestra la última muestra completada', () => {
+    const { c, scheduler } = setup()
+    c.addBatch(100)
+    scheduler.runNext()
+    const s = c.getState()
+    expect(s.estimates.length).toBeGreaterThan(0)
+    expect(s.estimates.length).toBeLessThan(100)
+    expect(s.batch?.done).toBe(s.estimates.length)
+    expect(s.lastCompleted?.observations).toHaveLength(10)
+    expect(displayedEstimate(s)?.value).toBe(s.estimates.at(-1))
+  })
+
+  it('pausa entre bloques conservando lo completado; reanudar termina el lote y se detiene', () => {
+    const { c, scheduler } = setup()
+    c.addBatch(100)
+    scheduler.runNext()
+    const partial = c.getState().estimates.length
+    c.pause()
+    expect(c.getState().paused).toBe(true)
+    expect(scheduler.flush()).toBe(0) // nada corre en pausa
+    expect(c.getState().estimates).toHaveLength(partial)
+    expect(canStep(c.getState())).toBe(false) // «Una muestra» deshabilitado también en pausa
+    expect(canStartBatch(c.getState())).toBe(false)
+    c.togglePlay()
+    scheduler.flush()
+    const s = c.getState()
+    expect(s.estimates).toHaveLength(100)
+    expect(s.mode).toBe('idle')
+    expect(isRunning(s)).toBe(false)
+  })
+
+  it('no se inicia un lote con una réplica o un lote activo o pausado', () => {
+    const { c, clock, scheduler } = setup()
+    c.play()
+    advanceInto(clock, 100)
+    c.addBatch(100)
+    expect(c.getState().batch).toBeNull()
+    c.pause()
+    c.addBatch(100)
+    expect(c.getState().batch).toBeNull()
+    c.reset()
+    c.addBatch(100)
+    c.addBatch(1000)
+    expect(c.getState().batch?.requested).toBe(100)
+    scheduler.flush()
+    expect(c.getState().estimates).toHaveLength(100)
+  })
+
+  it('reiniciar o cambiar parámetros durante un lote cancela y deja B = 0, sin datos tardíos', () => {
+    const { c, scheduler } = setup()
+    c.addBatch(1000)
+    scheduler.runNext()
+    c.reset()
+    scheduler.flush()
+    expect(c.getState().estimates).toHaveLength(0)
+    c.addBatch(1000)
+    scheduler.runNext()
+    c.pause()
+    c.setParam('sigma', 3)
+    c.play() // ya no hay lote: Play arranca ciclos animados, no reanuda el lote viejo
+    scheduler.flush()
+    expect(c.getState().estimates).toHaveLength(0)
+    expect(c.getState().batch).toBeNull()
+  })
+
+  it('individual y en lote consumen la fuente igual y producen las mismas estimaciones', () => {
+    const a = setup({ seed: 7 })
+    stepTimes(a.c, a.clock, 30)
+    const b = setup({ seed: 7 })
+    b.c.addBatch(100)
+    // Se compara sólo lo común: 30 réplicas (el lote hace 100).
+    b.scheduler.flush()
+    expect(b.c.getState().estimates.slice(0, 30)).toEqual(a.c.getState().estimates)
+    expect(a.calls()).toBe(30 * 20)
+    expect(b.calls()).toBe(100 * 20)
+  })
+
+  it('en retícula (p̂) guarda una clave por estimación', () => {
+    const { c, scheduler } = setup()
+    c.setFamily('bernoulli')
+    c.addBatch(100)
+    scheduler.flush()
+    const s = c.getState()
+    expect(s.keys).toHaveLength(100)
+    s.keys.forEach((k, i) => expect(k / s.config.n).toBeCloseTo(s.estimates[i] as number, 12))
+  })
+
+  it('la velocidad no afecta los lotes', () => {
+    const a = setup({ seed: 3 })
+    a.c.addBatch(100)
+    a.scheduler.flush()
+    const b = setup({ seed: 3 })
+    b.c.setSpeed(0.5)
+    b.c.addBatch(100)
+    b.scheduler.flush()
+    expect(b.c.getState().estimates).toEqual(a.c.getState().estimates)
+  })
+
+  it('si el lote supera el límite completa sólo las restantes, informa y detiene', () => {
+    const { c, scheduler } = setup({ maxEstimates: 150 })
+    c.addBatch(100)
+    scheduler.flush()
+    c.addBatch(100)
+    scheduler.flush()
+    const s = c.getState()
+    expect(s.estimates).toHaveLength(150)
+    expect(s.limitReached).toBe(true)
+    expect(s.limitNotice).toMatch(/50 de 100/)
+    expect(canStartBatch(s)).toBe(false)
+    expect(canStep(s)).toBe(false)
+    c.reset()
+    expect(c.getState().limitReached).toBe(false)
+    expect(c.getState().limitNotice).toBeNull()
   })
 })

@@ -11,8 +11,11 @@ import { estimatorsFor, findEstimator, type EstimatorDefinition } from '../../co
 import { browserRandom, type RandomSource } from '../../core/random/random'
 import { sampleIID } from '../../core/sampling/sample'
 import { type AnimationClock, createRafClock } from '../../components/animation/clock'
+import { createBrowserScheduler, type TaskScheduler } from '../../components/animation/scheduler'
+import { formatInteger } from '../../core/format/number'
 import {
   adjustSampleSize,
+  BATCH_BLOCK_BUDGET_MS,
   MAX_ESTIMATES,
   type Phase,
   PHASE_MS,
@@ -26,12 +29,14 @@ import {
   createInitialState,
   defaultModel,
   type FrameState,
+  type Replica,
   type SamplingState,
 } from './state'
 
 export interface ControllerOptions {
   rng?: RandomSource
   clock?: AnimationClock
+  scheduler?: TaskScheduler
   reducedMotion?: boolean
   maxEstimates?: number
 }
@@ -47,11 +52,13 @@ export class SamplingController {
   private readonly frameListeners = new Set<() => void>()
   private readonly rng: RandomSource
   private readonly clock: AnimationClock
+  private readonly scheduler: TaskScheduler
   private readonly maxEstimates: number
 
   constructor(options: ControllerOptions = {}) {
     this.rng = options.rng ?? browserRandom
     this.clock = options.clock ?? createRafClock()
+    this.scheduler = options.scheduler ?? createBrowserScheduler()
     this.maxEstimates = options.maxEstimates ?? MAX_ESTIMATES
     this.state = createInitialState(options.reducedMotion ?? false)
   }
@@ -74,6 +81,7 @@ export class SamplingController {
   /** Libera el reloj (al desmontar la vista). */
   dispose(): void {
     this.clock.stop()
+    this.scheduler.cancel()
   }
 
   // ---------- Ejecución ----------
@@ -93,9 +101,15 @@ export class SamplingController {
     this.startReplica()
   }
 
-  /** Play: inicia o reanuda ciclos continuos. */
+  /** Play: inicia o reanuda ciclos continuos; si hay un lote pausado, lo termina y se detiene. */
   play = (): void => {
     const s = this.state
+    if (s.mode === 'batch') {
+      if (!s.paused) return
+      this.update({ paused: false })
+      this.scheduleBlock()
+      return
+    }
     if (s.limitReached || (s.mode === 'play' && !s.paused)) return
     this.update({ mode: 'play', paused: false })
     if (s.pending) this.startClock()
@@ -107,6 +121,8 @@ export class SamplingController {
     const s = this.state
     if (s.mode === 'idle' || s.paused) return
     this.clock.stop()
+    // En un lote, se detiene entre bloques: lo ya incorporado se conserva.
+    this.scheduler.cancel()
     this.update({ paused: true })
   }
 
@@ -124,6 +140,18 @@ export class SamplingController {
       ...this.emptyResults(),
       axes: axesFor(null, s.config, true),
     })
+  }
+
+  /**
+   * +100 / +1000: agrega réplicas sin animación individual, en bloques que
+   * ceden el control al navegador. Sólo desde reposo. No depende de la velocidad.
+   */
+  addBatch = (count: number): void => {
+    const s = this.state
+    if (s.mode !== 'idle' || s.pending || s.batch || s.limitReached || count <= 0) return
+    const total = Math.min(count, this.maxEstimates - s.estimates.length)
+    this.update({ mode: 'batch', paused: false, batch: { requested: count, total, done: 0 }, limitNotice: null })
+    this.scheduleBlock()
   }
 
   // ---------- Configuración ----------
@@ -212,23 +240,73 @@ export class SamplingController {
       pending: null,
       mode: 'idle',
       paused: false,
+      batch: null,
+      limitNotice: null,
       limitReached: false,
     }
   }
 
   private cancel(): void {
     this.clock.stop()
+    this.scheduler.cancel()
     this.elapsed = 0
     this.setFrame(null)
   }
 
-  private startReplica(): void {
+  /** Una réplica: exactamente n observaciones iid y UNA estimación calculada con todas. */
+  private drawReplica(estimator: EstimatorDefinition): Replica {
     const { config } = this.state
-    const estimator = this.estimator()
-    // Una réplica: exactamente n observaciones iid y UNA estimación calculada con todas.
     const observations = sampleIID(config.model, config.n, this.rng)
     const estimate = estimator.estimate(observations)
     const key = estimator.lattice ? estimator.lattice.key(observations) : null
+    return { observations, estimate, key }
+  }
+
+  private scheduleBlock(): void {
+    this.scheduler.schedule(this.runBlock)
+  }
+
+  /** Un bloque del lote: réplicas hasta agotar el presupuesto de tiempo; luego cede el control. */
+  private runBlock = (): void => {
+    const s = this.state
+    const batch = s.batch
+    if (s.mode !== 'batch' || s.paused || !batch) return
+    const runId = s.runId
+    const estimator = this.estimator()
+    const start = this.scheduler.now()
+    const newEstimates: number[] = []
+    const newKeys: number[] = []
+    let last: Replica | null = null
+    let done = batch.done
+    while (done < batch.total) {
+      last = this.drawReplica(estimator)
+      newEstimates.push(last.estimate)
+      if (last.key !== null) newKeys.push(last.key)
+      done++
+      if (this.scheduler.now() - start >= BATCH_BLOCK_BUDGET_MS) break
+    }
+    if (this.state.runId !== runId) return // configuración cambiada: se descarta
+    const estimates = s.estimates.concat(newEstimates)
+    const keys = newKeys.length > 0 ? s.keys.concat(newKeys) : s.keys
+    const finished = done >= batch.total
+    const limitReached = estimates.length >= this.maxEstimates
+    const shortfall = finished && batch.total < batch.requested
+    this.update({
+      estimates,
+      keys,
+      lastCompleted: last ?? s.lastCompleted,
+      batch: finished ? null : { ...batch, done },
+      mode: finished ? 'idle' : 'batch',
+      limitReached,
+      limitNotice: shortfall
+        ? `Se agregaron ${formatInteger(batch.total)} de ${formatInteger(batch.requested)} muestras: se alcanzó el límite.`
+        : null,
+    })
+    if (!finished) this.scheduleBlock()
+  }
+
+  private startReplica(): void {
+    const { observations, estimate, key } = this.drawReplica(this.estimator())
     this.elapsed = 0
     this.update({ pending: { observations, estimate, key, phase: 'sampling' } })
     this.setFrame({ phase: 'sampling', progress: 0 })

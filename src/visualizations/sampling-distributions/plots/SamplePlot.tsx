@@ -48,8 +48,8 @@ export function SamplePlot({ domain, observations, discrete, width, height, esti
           </text>
         </g>
       )}
-      <OverflowMarker side="left" count={overflow.below} limit={domain[0]} innerWidth={innerWidth} innerHeight={innerHeight} noun="obs." />
-      <OverflowMarker side="right" count={overflow.above} limit={domain[1]} innerWidth={innerWidth} innerHeight={innerHeight} noun="obs." />
+      <OverflowMarker side="left" count={overflow.below} limit={domain[0]} innerWidth={innerWidth} innerHeight={innerHeight} noun={["obs.", "obs."]} />
+      <OverflowMarker side="right" count={overflow.above} limit={domain[1]} innerWidth={innerWidth} innerHeight={innerHeight} noun={["obs.", "obs."]} />
     </PlotFrame>
   )
 }

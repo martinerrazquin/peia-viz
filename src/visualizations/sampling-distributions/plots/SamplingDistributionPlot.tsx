@@ -212,8 +212,8 @@ export function SamplingDistributionPlot({
             ↑ no acotada en {formatNumber(unboundedNote)}
           </text>
         )}
-        <OverflowMarker side="left" count={overflow.below} limit={domain[0]} innerWidth={innerWidth} innerHeight={innerHeight} noun="estimaciones" />
-        <OverflowMarker side="right" count={overflow.above} limit={domain[1]} innerWidth={innerWidth} innerHeight={innerHeight} noun="estimaciones" />
+        <OverflowMarker side="left" count={overflow.below} limit={domain[0]} innerWidth={innerWidth} innerHeight={innerHeight} noun={["estimaciones", "estimación"]} />
+        <OverflowMarker side="right" count={overflow.above} limit={domain[1]} innerWidth={innerWidth} innerHeight={innerHeight} noun={["estimaciones", "estimación"]} />
       </PlotFrame>
       {!showYAxis && marks.kind === 'dots' && (
         <p className="plot-caption">La altura de cada pila es la cantidad de estimaciones (sin escala de densidad).</p>

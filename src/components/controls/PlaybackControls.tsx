@@ -1,5 +1,32 @@
 import type { ReactNode } from 'react'
 
+interface ActionButtonProps {
+  onClick: () => void
+  disabled?: boolean
+  primary?: boolean
+  children: ReactNode
+}
+
+/**
+ * Botón que, al quedar inhabilitado, usa aria-disabled en lugar de disabled:
+ * así no pierde el foco del teclado cuando cambia de estado (p. ej. «Una
+ * muestra» durante un lote) y sigue siendo anunciado como no disponible.
+ */
+export function ActionButton({ onClick, disabled = false, primary = false, children }: ActionButtonProps) {
+  return (
+    <button
+      type="button"
+      className={`button${primary ? ' button-primary' : ''}`}
+      aria-disabled={disabled || undefined}
+      onClick={() => {
+        if (!disabled) onClick()
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
 export interface PlaybackControlsProps {
   /** Ejecución avanzando (muestra «Pausar»). */
   running: boolean
@@ -71,18 +98,18 @@ export function PlaybackControls({
   return (
     <div className="playback">
       <div className="playback-actions">
-        <button type="button" className="button button-primary" onClick={onTogglePlay} disabled={!running && !canPlay}>
+        <ActionButton primary onClick={onTogglePlay} disabled={!running && !canPlay}>
           {running ? <PauseIcon /> : <PlayIcon />}
           <span>{playLabel}</span>
-        </button>
-        <button type="button" className="button" onClick={onStep} disabled={!canStep}>
+        </ActionButton>
+        <ActionButton onClick={onStep} disabled={!canStep}>
           {stepLabel}
-        </button>
+        </ActionButton>
         {children}
-        <button type="button" className="button" onClick={onReset}>
+        <ActionButton onClick={onReset}>
           <ResetIcon />
           <span>Reiniciar</span>
-        </button>
+        </ActionButton>
       </div>
       <fieldset className="segmented">
         <legend>Velocidad</legend>

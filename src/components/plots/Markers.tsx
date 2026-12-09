@@ -53,7 +53,8 @@ interface OverflowMarkerProps {
   innerWidth: number
   innerHeight: number
   /** Sustantivo en plural para el texto («estimaciones», «observaciones»). */
-  noun: string
+  /** Sustantivo en plural y en singular (p. ej. ["estimaciones", "estimación"]). */
+  noun: readonly [plural: string, singular: string]
 }
 
 /** Señala valores fuera del eje visible: no se descartan, se cuentan. */
@@ -61,7 +62,7 @@ export function OverflowMarker({ side, count, limit, innerWidth, innerHeight, no
   if (count <= 0) return null
   const right = side === 'right'
   const px = right ? innerWidth : 0
-  const text = `${formatInteger(count)} ${noun} ${right ? '>' : '<'} ${formatNumber(limit)}`
+  const text = `${formatInteger(count)} ${count === 1 ? noun[1] : noun[0]} ${right ? '>' : '<'} ${formatNumber(limit)}`
   return (
     <g className="overflow-marker">
       <path

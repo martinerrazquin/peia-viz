@@ -29,8 +29,18 @@ export interface PendingReplica extends Replica {
   phase: Phase
 }
 
-/** idle: en reposo; step: completar una réplica y detenerse; play: ciclos continuos. */
-export type RunMode = 'idle' | 'step' | 'play'
+/** idle: en reposo; step: completar una réplica y detenerse; play: ciclos continuos; batch: lote sin animación. */
+export type RunMode = 'idle' | 'step' | 'play' | 'batch'
+
+/** Lote en curso o pausado. */
+export interface BatchProgress {
+  /** Réplicas pedidas (+100 / +1000). */
+  requested: number
+  /** Réplicas que se harán (puede ser menor si se alcanza el límite de B). */
+  total: number
+  /** Réplicas ya incorporadas. */
+  done: number
+}
 
 export interface SamplingState {
   config: Config
@@ -46,6 +56,10 @@ export interface SamplingState {
   pending: PendingReplica | null
   mode: RunMode
   paused: boolean
+  /** Lote activo (también si está pausado). */
+  batch: BatchProgress | null
+  /** Aviso cuando un lote se recortó por el límite de B. */
+  limitNotice: string | null
   speed: Speed
   showTheory: boolean
   showApproximation: boolean
@@ -102,6 +116,8 @@ export function createInitialState(reducedMotion = false): SamplingState {
     pending: null,
     mode: 'idle',
     paused: false,
+    batch: null,
+    limitNotice: null,
     speed: 1,
     showTheory: false,
     showApproximation: false,
@@ -125,6 +141,17 @@ export function references(s: SamplingState) {
     exact: exactReference(s.config.model, estimator, s.config.n),
     approximation: approximateReference(s.config.model, estimator, s.config.n),
   }
+}
+
+/** ¿Se puede iniciar un lote? Sólo desde reposo, sin réplica ni lote pendiente. */
+export function canStartBatch(s: SamplingState): boolean {
+  return s.mode === 'idle' && s.pending === null && s.batch === null && !s.limitReached
+}
+
+/** ¿Se puede pedir «Una muestra»? No durante Play continuo ni durante un lote (aunque esté pausado). */
+export function canStep(s: SamplingState): boolean {
+  if (s.limitReached || s.batch !== null) return false
+  return !(s.mode !== 'idle' && !s.paused)
 }
 
 /** ¿Existe aproximación TCL para el estimador (aunque esté deshabilitada por p ∈ {0, 1})? */

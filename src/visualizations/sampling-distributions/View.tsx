@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Checkbox } from '../../components/controls/Checkbox'
 import { Select, type SelectOption } from '../../components/controls/Select'
-import { PlaybackControls } from '../../components/controls/PlaybackControls'
+import { ActionButton, PlaybackControls } from '../../components/controls/PlaybackControls'
 import { RangeSlider } from '../../components/controls/RangeSlider'
 import { StepSlider } from '../../components/controls/StepSlider'
 import '../../components/controls/controls.css'
@@ -13,12 +13,14 @@ import { spreadHint } from '../../core/estimators/spread'
 import { formatInteger, formatNumber, texNumber } from '../../core/format/number'
 import { estimatorDomain } from '../../core/plotting/domains'
 import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
-import { AGGREGATE_THRESHOLD, MAX_ANIMATED_OBSERVATIONS, MAX_ESTIMATES, sampleSizesFor, SPEEDS, type Speed } from './config'
+import { AGGREGATE_THRESHOLD, BATCH_SIZES, MAX_ANIMATED_OBSERVATIONS, MAX_ESTIMATES, sampleSizesFor, SPEEDS, type Speed } from './config'
 import { populationGeometry } from './plots/geometry'
 import { PopulationPlot } from './plots/PopulationPlot'
 import { SamplePlot } from './plots/SamplePlot'
 import { SamplingDistributionPlot } from './plots/SamplingDistributionPlot'
 import {
+  canStartBatch,
+  canStep,
   displayedEstimate,
   displayedSample,
   estimatorOf,
@@ -84,10 +86,25 @@ export function SamplingDistributionsView() {
 
   // Anuncio para lectores de pantalla sólo al detenerse (vacío durante Play: sin anuncios continuos).
   const lastEstimate = state.lastCompleted?.estimate
+  const limitMessage = state.limitReached
+    ? `${state.limitNotice ? `${state.limitNotice} ` : ''}Se alcanzó el límite de ${formatInteger(MAX_ESTIMATES)} estimaciones. Reiniciá para continuar.`
+    : null
   const announcement =
     running || B === 0
       ? ''
-      : `Muestras generadas: ${formatInteger(B)}.${lastEstimate !== undefined ? ` Última estimación: ${formatNumber(lastEstimate)}.` : ''}`
+      : [
+          `Muestras generadas: ${formatInteger(B)}.`,
+          lastEstimate !== undefined ? `Última estimación: ${formatNumber(lastEstimate)}.` : '',
+          limitMessage ?? '',
+        ]
+          .filter(Boolean)
+          .join(' ')
+  const batch = state.batch
+  const playbackStatus = batch
+    ? state.paused
+      ? `Lote en pausa: ${formatInteger(batch.done)} de ${formatInteger(batch.total)}. «Reanudar» lo completa.`
+      : `Agregando muestras: ${formatInteger(batch.done)} de ${formatInteger(batch.total)}…`
+    : (limitMessage ?? undefined)
 
   const formulaTex = `${estimator.formulaTex} = ${estimate ? texNumber(estimate.value) : '\\text{—}'}`
   const markEstimateOnSample = target.sameUnitsAsX && estimate !== null && sample.length > 0
@@ -271,7 +288,7 @@ export function SamplingDistributionsView() {
           running={running}
           paused={state.paused}
           canPlay={!state.limitReached}
-          canStep={!state.limitReached && !running}
+          canStep={canStep(state)}
           stepLabel="Una muestra"
           onTogglePlay={controller.togglePlay}
           onStep={controller.step}
@@ -280,12 +297,14 @@ export function SamplingDistributionsView() {
           speed={state.speed}
           onSpeed={(s) => controller.setSpeed(s as Speed)}
           formatSpeed={(s) => `${formatNumber(s)}×`}
-          status={
-            state.limitReached
-              ? `Se alcanzó el límite de ${formatInteger(MAX_ESTIMATES)} estimaciones. Reiniciá para continuar.`
-              : undefined
-          }
-        />
+          status={playbackStatus}
+        >
+          {BATCH_SIZES.map((size) => (
+            <ActionButton key={size} onClick={() => controller.addBatch(size)} disabled={!canStartBatch(state)}>
+              +{formatInteger(size)} muestras
+            </ActionButton>
+          ))}
+        </PlaybackControls>
       </div>
       <p className="visually-hidden" aria-live="polite">
         {announcement}

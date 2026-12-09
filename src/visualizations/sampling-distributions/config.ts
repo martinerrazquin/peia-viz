@@ -38,6 +38,12 @@ export const REDUCED_MOTION_PHASE_MS: Record<Phase, number> = {
   accumulating: 120,
 }
 
+/** Lotes disponibles (réplicas sin animación individual). */
+export const BATCH_SIZES = [100, 1000] as const
+
+/** Presupuesto de cómputo por bloque de un lote antes de ceder el control al navegador. */
+export const BATCH_BLOCK_BUDGET_MS = 12
+
 export const SPEEDS = [0.5, 1, 2] as const
 export type Speed = (typeof SPEEDS)[number]
 
