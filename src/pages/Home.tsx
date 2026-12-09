@@ -50,6 +50,14 @@ const entries: Entry[] = [
       'Compará dos poblaciones con un test (Welch o proporciones) y mirá con qué frecuencia se rechaza H₀ ' +
       'cuando las poblaciones son iguales y cuando difieren.',
   },
+  {
+    href: routeHash.bayesian,
+    title: 'Estadística bayesiana',
+    topic: 'Inferencia bayesiana',
+    description:
+      'Combiná una prior con los datos y mirá cómo se forma la posterior a medida que llegan observaciones. ' +
+      'Repetí el experimento para ver con qué frecuencia el intervalo de credibilidad contiene al parámetro.',
+  },
 ]
 
 export function Home() {
