@@ -5,20 +5,23 @@
  */
 import type { PopulationModel } from '../distributions/registry'
 import { type NormalSummary, normalProcedures } from './normalProcedures'
+import { type ProportionSummary, proportionProcedures } from './proportionProcedures'
 import type { IntervalProcedure, PreparedInterval } from './types'
 
 export interface ProcedureCatalog {
   normal: readonly IntervalProcedure<'normal', NormalSummary>[]
+  bernoulli: readonly IntervalProcedure<'bernoulli', ProportionSummary>[]
 }
 
 export type IntervalFamily = keyof ProcedureCatalog
 
 export const procedureCatalog: ProcedureCatalog = {
   normal: normalProcedures,
+  bernoulli: proportionProcedures,
 }
 
 /** Familias con procedimientos, en orden de presentación. */
-export const intervalFamilies: readonly IntervalFamily[] = ['normal']
+export const intervalFamilies: readonly IntervalFamily[] = ['normal', 'bernoulli']
 
 /**
  * Procedimiento sin el tipo de sus estadísticos: lo usan los controladores,

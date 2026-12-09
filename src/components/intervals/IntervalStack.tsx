@@ -95,7 +95,7 @@ export function IntervalStack({
             const newest = row === 0
             const thickness = newest ? geometry.newestThickness : interval.covers ? geometry.thickness : geometry.thickness * 1.5
             const cy = rowCenter(row, geometry)
-            const segment = segmentGeometry(interval, x, range)
+            const segment = visibleSegment(segmentGeometry(interval, x, range))
             const tone = interval.covers ? 'covers' : 'misses'
             return (
               <g key={interval.id} className={`interval-row is-${tone}${newest ? ' is-newest' : ''}`}>
@@ -190,6 +190,15 @@ function NewestMarker({ interval, x, range, cy, thickness }: NewestMarkerProps) 
       )}
     </g>
   )
+}
+
+/** Ancho mínimo dibujado: un intervalo de ancho 0 (Wald con k = 0) se ve como una marca corta. */
+const MIN_SEGMENT = 2
+
+function visibleSegment<T extends { x0: number; x1: number }>(segment: T): T {
+  if (segment.x1 - segment.x0 >= MIN_SEGMENT) return segment
+  const mid = (segment.x0 + segment.x1) / 2
+  return { ...segment, x0: mid - MIN_SEGMENT / 2, x1: mid + MIN_SEGMENT / 2 }
 }
 
 /** Centro visible del intervalo, para ubicar el detalle encima de su fila. */

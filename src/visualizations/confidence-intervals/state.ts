@@ -51,6 +51,8 @@ export interface IntervalsState extends RunState<Replica> {
   lastCompleted: Replica | null
   /** Línea del parámetro verdadero (preferencia de vista: se conserva en todos los cambios). */
   showTrueValue: boolean
+  /** Marca del nivel exacto en la barra (sólo procedimientos de nivel asintótico; se apaga al cambiar de familia). */
+  showExactLevel: boolean
   /** Eje de población y muestra: sólo se expande dentro de una familia; «Reiniciar» lo recompone. */
   populationDomain: Domain
   /**
@@ -81,15 +83,23 @@ export function parameterOf(config: Config): number {
   return trueValue(config.model, procedureOf(config).target)
 }
 
-export function defaultModel(): PopulationModel {
-  return { family: 'normal', params: defaultParams(distributions.normal) }
+export function defaultModel(family: IntervalFamily = 'normal'): PopulationModel {
+  switch (family) {
+    case 'normal':
+      return { family, params: defaultParams(distributions.normal) }
+    case 'bernoulli':
+      return { family, params: defaultParams(distributions.bernoulli) }
+  }
 }
 
+/** Margen del eje poblacional; la Bernoulli lleva más para que las masas en 0 y 1 no queden en el borde. */
 const POPULATION_PAD = 0.04
+const DISCRETE_PAD = 0.12
 
 /** Dominio de población y muestra para el modelo; expande el anterior si lo hay. */
 export function populationDomainFor(model: PopulationModel, previous: Domain | null): Domain {
-  const needed = padDomain(populationSpan(model), POPULATION_PAD)
+  const pad = distributions[model.family].measure === 'pmf' ? DISCRETE_PAD : POPULATION_PAD
+  const needed = padDomain(populationSpan(model), pad)
   if (!previous) return needed
   return containsDomain(previous, needed) ? previous : unionDomain(previous, needed)
 }
@@ -139,6 +149,7 @@ export function createInitialState(run: RunState<Replica>): IntervalsState {
     tally: { covered: 0, widthSum: 0 },
     lastCompleted: null,
     showTrueValue: true,
+    showExactLevel: false,
     populationDomain: populationDomainFor(config.model, null),
     ownIntervalDomain: ownIntervalDomainFor(config, null),
     sampleSizeNotice: null,
@@ -196,6 +207,11 @@ export function displayedReplica(s: IntervalsState): { replica: Replica; provisi
       : null
   }
   return s.lastCompleted ? { replica: s.lastCompleted, provisional: false } : null
+}
+
+/** Nivel exacto (probabilidad de cobertura real) del procedimiento vigente; null si es exacto por construcción. */
+export function exactLevel(s: IntervalsState): number | null {
+  return s.prepared.coverageProbability?.(parameterOf(s.config)) ?? null
 }
 
 export function meanWidth(s: IntervalsState): number | null {

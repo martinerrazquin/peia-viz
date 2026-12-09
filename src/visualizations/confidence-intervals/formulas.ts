@@ -4,6 +4,7 @@
  */
 import { texNumber } from '../../core/format/number'
 import type { NormalSummary } from '../../core/intervals/normalProcedures'
+import type { ProportionSummary } from '../../core/intervals/proportionProcedures'
 import type { CriticalValues, PreparedInterval } from '../../core/intervals/types'
 
 /** Probabilidad que deja a izquierda el cuantil superior: 1 − α/2 (0,975 con 95 %). */
@@ -31,8 +32,19 @@ function bounds(lower: number, upper: number): string {
   return `\\left[${texNumber(lower)};\\ ${texNumber(upper)}\\right]`
 }
 
-/** Fórmula del intervalo; con `stats` agrega los números de la réplica y el resultado. */
-export function intervalTex(prepared: PreparedInterval<unknown>, stats: unknown, sigma: number): string {
+/**
+ * Fórmula del intervalo; con `stats` agrega los números de la réplica y el
+ * resultado. `sigma` sólo se usa con σ conocida (z).
+ */
+export function intervalTex(
+  procedureId: string,
+  prepared: PreparedInterval<unknown>,
+  stats: unknown,
+  sigma: number,
+): string {
+  if (procedureId === 'wald' || procedureId === 'wilson') {
+    return proportionTex(procedureId, prepared, stats as ProportionSummary | null)
+  }
   const { critical, alpha, n } = prepared
   const symbol = criticalSymbolTex(critical, alpha)
   const s = stats as NormalSummary | null
@@ -58,4 +70,28 @@ export function intervalTex(prepared: PreparedInterval<unknown>, stats: unknown,
       return `${symbolic} = \\left[\\frac{${numerator}}{${texNumber(critical.upper)}};\\ \\frac{${numerator}}{${texNumber(critical.lower)}}\\right] = ${bounds(lower, upper)}`
     }
   }
+}
+
+/** Wald y Wilson: el valor crítico es z_{1−α/2} y el estadístico, p̂ = k/n. */
+function proportionTex(
+  procedureId: 'wald' | 'wilson',
+  prepared: PreparedInterval<unknown>,
+  stats: ProportionSummary | null,
+): string {
+  const { critical, alpha, n } = prepared
+  if (critical.kind !== 'z') throw new Error('Wald y Wilson usan un valor crítico z')
+  const zSymbol = criticalSymbolTex(critical, alpha)
+  if (procedureId === 'wald') {
+    const symbolic = `\\hat{p} \\pm ${zSymbol}\\sqrt{\\frac{\\hat{p}\\,(1-\\hat{p})}{n}}`
+    if (!stats) return `${symbolic} = \\text{—}`
+    const p = stats.successes / n
+    const { lower, upper } = prepared.compute(stats)
+    return `${symbolic} = ${texNumber(p)} \\pm ${texNumber(critical.z)}\\cdot\\sqrt{\\frac{${texNumber(p)}\\cdot ${texNumber(1 - p)}}{${n}}} = ${bounds(lower, upper)}`
+  }
+  const symbolic =
+    `\\frac{\\hat{p} + \\frac{z^2}{2n} \\pm z\\sqrt{\\frac{\\hat{p}\\,(1-\\hat{p})}{n} + \\frac{z^2}{4n^2}}}{1 + \\frac{z^2}{n}}`
+  const zValue = `z = ${zSymbol} = ${texNumber(critical.z)}`
+  if (!stats) return `${symbolic},\\quad ${zValue}`
+  const { lower, upper } = prepared.compute(stats)
+  return `${symbolic},\\quad ${zValue},\\ \\hat{p} = \\frac{${stats.successes}}{${n}}\\ \\Rightarrow\\ ${bounds(lower, upper)}`
 }

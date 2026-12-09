@@ -47,3 +47,14 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
+
+/* La fórmula del nivel exacto no se parte en móvil: se desplaza dentro de su caja. */
+.vis-intervals .exact-level-formula {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.vis-intervals .exact-level-formula .katex {
+  white-space: nowrap;
+}

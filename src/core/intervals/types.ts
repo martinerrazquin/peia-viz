@@ -36,6 +36,12 @@ export interface PreparedInterval<S> {
   readonly fixedWidth: number | null
   /** Intervalo a partir de los estadísticos suficientes de una muestra. */
   compute(stats: S): Interval
+  /**
+   * Nivel exacto: probabilidad de cobertura real para un valor del parámetro.
+   * Sólo en procedimientos de nivel asintótico (Wald, Wilson); en los exactos no
+   * hace falta, porque coincide con 1 − α.
+   */
+  readonly coverageProbability?: (parameter: number) => number
 }
 
 export interface IntervalProcedure<F extends Family, S> {

@@ -22,6 +22,19 @@ export function procedureNote(procedureId: string): string | null {
         'El intervalo para σ² se obtiene de (n − 1)S²/σ², que tiene distribución χ² con n − 1 grados de libertad. ' +
         'Como la χ² es asimétrica, el intervalo no está centrado en s². El nivel es exacto si la población es normal.'
       )
+    case 'wald':
+      return (
+        'Wald usa la aproximación normal de p̂ con el error estándar estimado √(p̂(1 − p̂)/n). Su nivel es ' +
+        'asintótico: vale cuando n es grande y p no está cerca de 0 o de 1. Con n chico o p extremo cubre bastante ' +
+        'menos que lo nominal, y si la muestra no tiene éxitos (o tiene sólo éxitos) el intervalo se reduce a un ' +
+        'punto. Además puede salirse de [0, 1].'
+      )
+    case 'wilson':
+      return (
+        'Wilson también se basa en la aproximación normal, pero usa el error estándar con p en lugar de p̂ y ' +
+        'despeja p. El resultado queda siempre dentro de [0, 1], no se reduce a un punto y su cobertura queda ' +
+        'mucho más cerca de lo nominal, aunque tampoco es exacta: su nivel también es asintótico.'
+      )
     default:
       return null
   }

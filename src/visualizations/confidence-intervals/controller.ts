@@ -10,14 +10,16 @@ import type { AnimationClock } from '../../components/animation/clock'
 import type { TaskScheduler } from '../../components/animation/scheduler'
 import { adjustSampleSize } from '../../components/experiment/sampleSizes'
 import { type FrameState, ReplicaRunner, type RunState, type Speed } from '../../components/experiment/runner'
+import { type IntervalFamily, proceduresFor } from '../../core/intervals/catalog'
 import { CONFIDENCE_LEVELS } from '../../core/intervals/levels'
 import { browserRandom, type RandomSource } from '../../core/random/random'
 import { sampleIID } from '../../core/sampling/sample'
-import { MAX_INTERVALS } from './config'
+import { MAX_INTERVALS, OFFERED_PROCEDURES } from './config'
 import {
   addToTally,
   type Config,
   createInitialState,
+  defaultModel,
   type IntervalsState,
   parameterOf,
   ownIntervalDomainFor,
@@ -116,6 +118,10 @@ export class IntervalsController {
     this.update({ showTrueValue: show })
   }
 
+  setShowExactLevel = (show: boolean): void => {
+    this.update({ showExactLevel: show })
+  }
+
   // ---------- Configuración (reinicia) ----------
 
   setParam = (id: string, value: number): void => {
@@ -133,17 +139,16 @@ export class IntervalsController {
   setProcedure = (procedureId: string): void => {
     const { config } = this.state
     if (procedureId === config.procedureId) return
-    const next: Config = { ...config, procedureId }
-    const { minN } = procedureOf(next)
-    if (config.n >= minN) {
-      this.applyConfig(next, null)
-      return
-    }
-    const n = adjustSampleSize(config.n, minN)
-    this.applyConfig(
-      { ...next, n },
-      `n se ajustó a ${n}: este procedimiento requiere al menos ${minN} observaciones.`,
-    )
+    this.applyAdjusted({ ...config, procedureId }, false)
+  }
+
+  /** Otra familia: su modelo por defecto y su primer procedimiento; apaga el nivel exacto. */
+  setFamily = (family: IntervalFamily): void => {
+    const { config } = this.state
+    if (family === config.model.family) return
+    const procedure = proceduresFor(family).find((p) => OFFERED_PROCEDURES.has(p.id))
+    if (!procedure) return
+    this.applyAdjusted({ model: defaultModel(family), procedureId: procedure.id, n: config.n }, true)
   }
 
   // ---------- Interno ----------
@@ -173,8 +178,23 @@ export class IntervalsController {
     })
   }
 
+  /** Aplica una configuración ajustando n al mínimo del procedimiento, con aviso si cambió. */
+  private applyAdjusted(next: Config, resetToggles: boolean): void {
+    const { minN } = procedureOf(next)
+    if (next.n >= minN) {
+      this.applyConfig(next, null, resetToggles)
+      return
+    }
+    const n = adjustSampleSize(next.n, minN)
+    this.applyConfig(
+      { ...next, n },
+      `n se ajustó a ${n}: este procedimiento requiere al menos ${minN} observaciones.`,
+      resetToggles,
+    )
+  }
+
   /** Cambia la configuración: cancela la ejecución y vacía los resultados (sin generar muestras). */
-  private applyConfig(config: Config, notice: string | null): void {
+  private applyConfig(config: Config, notice: string | null, resetToggles = false): void {
     const run = this.runner.cancel()
     const s = this.state
     const sameFamily = s.config.model.family === config.model.family
@@ -187,6 +207,7 @@ export class IntervalsController {
       populationDomain: populationDomainFor(config.model, sameFamily ? s.populationDomain : null),
       ownIntervalDomain: ownIntervalDomainFor(config, sameTarget ? s.ownIntervalDomain : null),
       sampleSizeNotice: notice,
+      showExactLevel: resetToggles ? false : s.showExactLevel,
     })
   }
 

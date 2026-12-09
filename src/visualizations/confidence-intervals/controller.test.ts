@@ -7,7 +7,15 @@ import { summarizeNormal, tMeanUnknownSigma } from '../../core/intervals/normalP
 import { countingRandom, createSeededRandom } from '../../core/random/seeded'
 import { IntervalsController } from './controller'
 import { intervalTex } from './formulas'
-import { displayedReplica, displayedSample, intervalDomain, meanWidth, stackIntervals, varianceAxisFactor } from './state'
+import {
+  displayedReplica,
+  displayedSample,
+  exactLevel,
+  intervalDomain,
+  meanWidth,
+  stackIntervals,
+  varianceAxisFactor,
+} from './state'
 
 const REPLICA_MS = Object.values(PHASE_MS).reduce((a, b) => a + b, 0)
 
@@ -184,7 +192,7 @@ describe('fórmulas', () => {
   it('t con números en coma decimal y el intervalo resultante', () => {
     const prepared = tMeanUnknownSigma.prepare({ mu: 0, sigma: 2 }, 10, 0.05)
     const stats = { mean: 0.41, variance: 1.93 ** 2 }
-    const tex = intervalTex(prepared, stats, 2)
+    const tex = intervalTex('t-mean', prepared, stats, 2)
     expect(tex).toContain('t_{9;\\,0{,}975}')
     expect(tex).toContain('0{,}41 \\pm 2{,}262')
     expect(tex).toContain('\\frac{1{,}93}{\\sqrt{10}}')
@@ -192,7 +200,7 @@ describe('fórmulas', () => {
     expect(lower).toBeCloseTo(-0.9706, 3)
     expect(upper).toBeCloseTo(1.7906, 3)
     expect(tex).toContain('\\left[-0{,}9706;\\ 1{,}791\\right]')
-    expect(intervalTex(prepared, null, 2)).toContain('\\text{—}')
+    expect(intervalTex('t-mean', prepared, null, 2)).toContain('\\text{—}')
   })
 })
 
@@ -258,10 +266,74 @@ describe('varianza σ² (χ²): eje propio', () => {
     c.step()
     clock.advance(REPLICA_MS + 50)
     const s = c.getState()
-    const tex = intervalTex(s.prepared, s.lastCompleted?.stats ?? null, 2)
+    const tex = intervalTex('chi2-variance', s.prepared, s.lastCompleted?.stats ?? null, 2)
     expect(tex).toContain('\\chi^2_{9;\\,0{,}975}')
     expect(tex).toContain('\\chi^2_{9;\\,0{,}025}')
     expect(tex).toContain('{19{,}02}')
     expect(tex).toContain('{2{,}7}')
+  })
+})
+
+describe('Bernoulli: Wald y Wilson', () => {
+  it('cambiar a Bernoulli: p = 0,3, Wald, eje con margen para las masas en 0 y 1', () => {
+    const { c } = setup()
+    c.setFamily('bernoulli')
+    const s = c.getState()
+    expect(s.config).toEqual({ model: { family: 'bernoulli', params: { p: 0.3 } }, procedureId: 'wald', n: 10 })
+    expect(s.populationDomain[0]).toBeCloseTo(-0.12, 12)
+    expect(s.populationDomain[1]).toBeCloseTo(1.12, 12)
+    expect(intervalDomain(s)).toEqual(s.populationDomain)
+  })
+
+  it('nivel exacto: toggle propio, se calcula con la Binomial y se apaga al cambiar de familia', () => {
+    const { c } = setup()
+    c.setFamily('bernoulli')
+    expect(c.getState().showExactLevel).toBe(false)
+    c.setShowExactLevel(true)
+    expect(exactLevel(c.getState())).toBeCloseTo(0.8401, 4) // Wald, p = 0,3, n = 10
+    c.setProcedure('wilson')
+    expect(c.getState().showExactLevel).toBe(true) // se conserva entre Wald y Wilson
+    expect(exactLevel(c.getState())).toBeCloseTo(0.9244, 4)
+    c.setLevel(3)
+    expect(exactLevel(c.getState())).toBeGreaterThan(0.9244)
+    c.setFamily('normal')
+    expect(c.getState().showExactLevel).toBe(false)
+    expect(exactLevel(c.getState())).toBeNull() // z, t y χ² son exactos por construcción
+  })
+
+  it('la cobertura simulada se acerca al nivel exacto, no al nominal (Wald, p = 0,1, n = 10)', () => {
+    const { c, scheduler } = setup()
+    c.setFamily('bernoulli')
+    c.setParam('p', 0.1)
+    for (let i = 0; i < 5; i++) runBatch(c, scheduler, 1000)
+    const s = c.getState()
+    const exact = exactLevel(s) as number
+    const rate = s.tally.covered / s.summaries.length
+    expect(exact).toBeCloseTo(0.6497, 4)
+    expect(Math.abs(rate - exact)).toBeLessThan(4.5 * Math.sqrt((exact * (1 - exact)) / 5000))
+  })
+
+  it('p = 0: todas las muestras dan k = 0 y todos los intervalos contienen a p', () => {
+    const { c, scheduler } = setup()
+    c.setFamily('bernoulli')
+    c.setParam('p', 0)
+    runBatch(c, scheduler, 200)
+    const s = c.getState()
+    expect(s.tally.covered).toBe(200)
+    expect(stackIntervals(s).every((r) => r.lower === 0 && r.upper === 0)).toBe(true)
+    expect(exactLevel({ ...s, showExactLevel: true })).toBe(1)
+  })
+
+  it('fórmulas con números', () => {
+    const { c, clock } = setup()
+    c.setFamily('bernoulli')
+    c.step()
+    clock.advance(REPLICA_MS + 50)
+    const s = c.getState()
+    const wald = intervalTex('wald', s.prepared, s.lastCompleted?.stats ?? null, Number.NaN)
+    expect(wald).toContain('\\hat{p} \\pm z_{0{,}975}')
+    expect(wald).toContain('\\left[')
+    c.setProcedure('wilson')
+    expect(intervalTex('wilson', c.getState().prepared, null, Number.NaN)).toContain('z = z_{0{,}975} = 1{,}96')
   })
 })

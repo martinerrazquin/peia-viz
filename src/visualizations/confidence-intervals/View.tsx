@@ -18,7 +18,7 @@ import { usePlotWidth } from '../../components/plots/usePlotWidth'
 import { distributions, withModel } from '../../core/distributions/registry'
 import { targets } from '../../core/estimators/catalog'
 import { formatInteger, formatNumber, formatPercent } from '../../core/format/number'
-import { intervalFamilies, proceduresFor } from '../../core/intervals/catalog'
+import { type IntervalFamily, intervalFamilies, proceduresFor } from '../../core/intervals/catalog'
 import { CONFIDENCE_LEVELS } from '../../core/intervals/levels'
 import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
 import { MAX_INTERVALS, OFFERED_PROCEDURES, STACK_ROWS } from './config'
@@ -26,6 +26,7 @@ import { intervalTex } from './formulas'
 import {
   displayedReplica,
   displayedSample,
+  exactLevel,
   intervalDomain,
   isRunning,
   levelOf,
@@ -114,10 +115,12 @@ export function ConfidenceIntervalsView() {
           .filter(Boolean)
           .join(' ')
 
-  const procedureOptions: SelectOption[] = proceduresFor('normal')
+  const procedureOptions: SelectOption[] = proceduresFor(config.model.family as IntervalFamily)
     .filter((p) => OFFERED_PROCEDURES.has(p.id))
     .map((p) => ({ value: p.id, label: p.label, group: `Para ${targets[p.target].symbolText}` }))
-  const formulaTex = intervalTex(prepared, shown?.replica.stats ?? null, sigma)
+  const formulaTex = intervalTex(config.procedureId, prepared, shown?.replica.stats ?? null, sigma)
+  const asymptotic = !procedure.exactCoverage
+  const exact = asymptotic && state.showExactLevel ? exactLevel(state) : null
   const sameUnits = sameUnitsAsX(config)
   const estimateForMarker = shown?.replica.estimate
   const note = procedureNote(config.procedureId)
@@ -139,7 +142,7 @@ export function ConfidenceIntervalsView() {
           label="Distribución de la población"
           value={config.model.family}
           options={familyOptions}
-          onChange={() => undefined}
+          onChange={(f) => controller.setFamily(f as IntervalFamily)}
         />
       </div>
 
@@ -258,7 +261,8 @@ export function ConfidenceIntervalsView() {
             covered={state.tally.covered}
             total={B}
             level={level.level}
-            asymptotic={!procedure.exactCoverage}
+            asymptotic={asymptotic}
+            reference={exact === null ? null : { value: exact, label: 'nivel exacto' }}
           />
           <p className="interval-width tabular">
             {prepared.fixedWidth !== null ? (
@@ -276,6 +280,17 @@ export function ConfidenceIntervalsView() {
             <Checkbox id="show-true-value" checked={state.showTrueValue} onChange={controller.setShowTrueValue}>
               Mostrar valor verdadero ({target.symbolText})
             </Checkbox>
+            {asymptotic && (
+              <Checkbox id="show-exact-level" checked={state.showExactLevel} onChange={controller.setShowExactLevel}>
+                Mostrar nivel exacto
+              </Checkbox>
+            )}
+            {exact !== null && (
+              <span className="theory-formula exact-level-formula">
+                <TeX tex={`P_p\\big(p \\in IC\\big) = \\sum_{k=0}^{n} \\binom{n}{k} p^k (1-p)^{n-k}\\, \\mathbb{1}\\{p \\in IC(k)\\}`} />
+                <span className="badge">exacto</span>
+              </span>
+            )}
           </div>
         </section>
 
@@ -318,6 +333,14 @@ export function ConfidenceIntervalsView() {
             nuevo.
           </p>
           {note && <p>{note}</p>}
+          {asymptotic && (
+            <p>
+              «Mostrar nivel exacto» agrega a la barra la probabilidad real de que este procedimiento contenga a p con
+              el n y el p elegidos. Como el intervalo depende sólo del número de éxitos k, se calcula sin simular:
+              es la suma de las probabilidades binomiales de los k cuyo intervalo contiene a p. La cobertura observada
+              se acerca a ese valor, no necesariamente al nivel nominal.
+            </p>
+          )}
         </div>
       </details>
     </article>
