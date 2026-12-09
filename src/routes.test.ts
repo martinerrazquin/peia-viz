@@ -5,6 +5,7 @@ describe('rutas', () => {
   it('resuelve VIS-01 y VIS-02 y manda lo desconocido al inicio', () => {
     expect(routeFor(routeHash['sampling-distributions'])).toBe('sampling-distributions')
     expect(routeFor(routeHash['confidence-intervals'])).toBe('confidence-intervals')
+    expect(routeFor(routeHash['two-sample-intervals'])).toBe('two-sample-intervals')
     expect(routeFor('')).toBe('home')
     expect(routeFor('#/')).toBe('home')
     expect(routeFor('#/otra-cosa')).toBe('home')

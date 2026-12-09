@@ -26,6 +26,14 @@ const entries: Entry[] = [
       'Calculá un intervalo con cada muestra y mirá qué proporción contiene al parámetro. ' +
       'Cambiá el nivel de confianza y observá cómo se ensanchan o angostan los mismos intervalos.',
   },
+  {
+    href: routeHash['two-sample-intervals'],
+    title: 'Intervalos para dos poblaciones',
+    topic: 'Estimación por intervalos',
+    description:
+      'Compará dos poblaciones con un intervalo para la diferencia de medias (Welch) o de proporciones. ' +
+      'Variá los tamaños de cada muestra y mirá cuánto cubren los intervalos.',
+  },
 ]
 
 export function Home() {

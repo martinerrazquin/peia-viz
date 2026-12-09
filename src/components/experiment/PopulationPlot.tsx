@@ -14,12 +14,15 @@ interface PopulationPlotProps {
   domain: Domain
   width: number
   height: number
+  /** Tope común del eje vertical cuando se comparan varias poblaciones (por defecto, el propio). */
+  yTop?: number
 }
 
 /** Distribución poblacional: PDF (curva con relleno tenue) o PMF (tallos). */
-export function PopulationPlot({ model, domain, width, height }: PopulationPlotProps) {
+export function PopulationPlot({ model, domain, width, height, yTop: sharedTop }: PopulationPlotProps) {
   const layout = makeLayout(width, height, domain)
-  const { isPmf, density, support, masses, yTop } = useMemo(() => populationGeometry(model, domain), [model, domain])
+  const { isPmf, density, support, masses, yTop: ownTop } = useMemo(() => populationGeometry(model, domain), [model, domain])
+  const yTop = sharedTop ?? ownTop
   const y = scaleLinear().domain([0, yTop]).range([layout.innerHeight, 0])
   const description = withModel(model, (d, params) =>
     `${d.name}: ${d.parameters.map((p) => `${p.label} = ${params[p.id]}`).join(', ')}.`,
