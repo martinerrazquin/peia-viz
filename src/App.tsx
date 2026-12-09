@@ -8,6 +8,7 @@ import { TwoSampleIntervalsView } from './visualizations/two-sample-intervals/Vi
 import { HypothesisTestsView } from './visualizations/hypothesis-tests/View'
 import { TwoSampleTestsView } from './visualizations/two-sample-tests/View'
 import { SamplingDistributionsView } from './visualizations/sampling-distributions/View'
+import { BayesianView } from './visualizations/bayesian/View'
 
 // Galería de revisión visual: sólo en desarrollo (se elimina del build de producción).
 const Gallery = import.meta.env.DEV ? lazy(() => import('./dev/Gallery')) : null
@@ -53,6 +54,8 @@ export function App() {
         <HypothesisTestsView />
       ) : route === 'two-sample-tests' ? (
         <TwoSampleTestsView />
+      ) : route === 'bayesian' ? (
+        <BayesianView />
       ) : (
         <Home />
       )}

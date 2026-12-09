@@ -1,35 +1,44 @@
 import { easeCubicOut } from 'd3-ease'
 import { useEffect, useRef, useState } from 'react'
 
-function prefersReducedMotion(): boolean {
+export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 /**
- * Valor que sigue a `target` con una transición suave (p. ej. el tope de un
- * eje). Si el objetivo cambia a mitad de camino, arranca desde donde iba. Con
- * movimiento reducido salta directo.
+ * Valores que siguen a `target` con una transición suave (p. ej. el tope de
+ * un eje, o los estadísticos de la muestra mientras el posterior cambia de
+ * forma). Si el objetivo cambia a mitad de camino, arranca desde donde iba.
+ * Con movimiento reducido salta directo.
  */
-export function useTweened(target: number, durationMs = 300): number {
+export function useTweenedVector(target: readonly number[], durationMs = 300): readonly number[] {
   const [value, setValue] = useState(target)
   const current = useRef(target)
+  const key = target.join('|')
   useEffect(() => {
+    const goal = key.split('|').map(Number)
     const from = current.current
-    if (from === target) return
-    if (prefersReducedMotion() || !Number.isFinite(from)) {
-      current.current = target
-      setValue(target)
+    if (from.length === goal.length && from.every((v, i) => v === goal[i])) return
+    if (prefersReducedMotion() || from.length !== goal.length || !from.every(Number.isFinite)) {
+      current.current = goal
+      setValue(goal)
       return
     }
     const start = performance.now()
     let handle = requestAnimationFrame(function step(now) {
       const t = Math.min(1, (now - start) / durationMs)
-      const next = from + (target - from) * easeCubicOut(t)
+      const eased = easeCubicOut(t)
+      const next = goal.map((g, i) => (t === 1 ? g : (from[i] as number) + (g - (from[i] as number)) * eased))
       current.current = next
       setValue(next)
       if (t < 1) handle = requestAnimationFrame(step)
     })
     return () => cancelAnimationFrame(handle)
-  }, [target, durationMs])
+  }, [key, durationMs])
   return value
+}
+
+/** Un solo valor con transición suave (ver useTweenedVector). */
+export function useTweened(target: number, durationMs = 300): number {
+  return useTweenedVector([target], durationMs)[0] as number
 }

@@ -1,0 +1,52 @@
+/* VIS-06 · Estadística bayesiana */
+
+.prior-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-1);
+}
+
+.prior-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.preset-button {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+}
+
+.preset-button[aria-pressed='true'] {
+  border-color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
+  font-weight: 600;
+}
+
+.sample-actions {
+  gap: var(--space-2);
+}
+
+.posterior-formula {
+  color: var(--color-text);
+}
+
+.posterior-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-1) 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.toggle-value {
+  margin-left: var(--space-1);
+  font-weight: 600;
+  color: var(--color-text);
+}

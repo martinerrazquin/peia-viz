@@ -1,0 +1,185 @@
+/**
+ * Estado del modo actualización de VIS-06: población, prior, la muestra que
+ * crece de a una observación y qué se muestra. Reductor puro: las
+ * observaciones se generan afuera (con la fuente aleatoria) y llegan como datos.
+ *
+ * Una tanda nueva queda «pendiente» mientras cae de la población a la muestra;
+ * al confirmarla se suma a la muestra y el posterior se actualiza.
+ */
+import {
+  addObservation,
+  type BayesFamily,
+  type ConjugateModel,
+  EMPTY_SUMMARY,
+  type SampleSummary,
+} from '../../core/bayes/conjugate'
+import { betaDistribution, gammaDistribution, normalDistribution } from '../../core/bayes/distribution'
+import { distributions, type PopulationModel } from '../../core/distributions/registry'
+import { CONFIDENCE_LEVELS, DEFAULT_LEVEL_INDEX } from '../../core/intervals/levels'
+import { padDomain, populationSpan, type Domain } from '../../core/plotting/domains'
+import {
+  DEFAULT_DISPLAY,
+  defaultPopulation,
+  type DisplayToggle,
+  MAX_OBSERVATIONS,
+  PRIOR_SPECS,
+} from './config'
+
+export type Hyperparameters = Readonly<Record<string, number>>
+
+export interface PendingDraw {
+  readonly id: number
+  readonly values: readonly number[]
+}
+
+export interface UpdateState {
+  readonly family: BayesFamily
+  readonly population: PopulationModel
+  readonly hyper: Hyperparameters
+  readonly observations: readonly number[]
+  /** (n, Σx) de las observaciones confirmadas. */
+  readonly data: SampleSummary
+  readonly pending: PendingDraw | null
+  readonly levelIndex: number
+  readonly display: Readonly<Record<DisplayToggle, boolean>>
+  readonly nextId: number
+}
+
+export type UpdateAction =
+  | { type: 'family'; family: BayesFamily }
+  | { type: 'param'; id: string; value: number }
+  | { type: 'hyper'; id: string; value: number }
+  | { type: 'preset'; values: Hyperparameters }
+  | { type: 'draw'; values: readonly number[] }
+  | { type: 'commit'; id: number }
+  | { type: 'clear' }
+  | { type: 'level'; index: number }
+  | { type: 'display'; key: DisplayToggle; value: boolean }
+
+function defaultHyper(family: BayesFamily): Hyperparameters {
+  const spec = PRIOR_SPECS[family]
+  return spec.presets.find((p) => p.id === spec.defaultPreset)?.values ?? {}
+}
+
+export function initialUpdateState(family: BayesFamily = 'bernoulli'): UpdateState {
+  return {
+    family,
+    population: defaultPopulation(family),
+    hyper: defaultHyper(family),
+    observations: [],
+    data: EMPTY_SUMMARY,
+    pending: null,
+    levelIndex: DEFAULT_LEVEL_INDEX,
+    display: DEFAULT_DISPLAY,
+    nextId: 1,
+  }
+}
+
+const emptySample = { observations: [], data: EMPTY_SUMMARY, pending: null } as const
+
+/** Confirma la tanda pendiente (si la hay): sus observaciones pasan a la muestra. */
+function commitPending(state: UpdateState): UpdateState {
+  if (!state.pending) return state
+  let data = state.data
+  for (const x of state.pending.values) data = addObservation(data, x)
+  return { ...state, observations: [...state.observations, ...state.pending.values], data, pending: null }
+}
+
+/** Lugar que queda en la muestra, contando la tanda pendiente. */
+export function remainingObservations(state: UpdateState): number {
+  return MAX_OBSERVATIONS - state.observations.length - (state.pending?.values.length ?? 0)
+}
+
+export function updateReducer(state: UpdateState, action: UpdateAction): UpdateState {
+  switch (action.type) {
+    case 'family':
+      if (action.family === state.family) return state
+      return { ...initialUpdateState(action.family), display: state.display, levelIndex: state.levelIndex, nextId: state.nextId }
+    case 'param': {
+      // Otra población: la muestra anterior ya no corresponde.
+      const params = { ...state.population.params, [action.id]: action.value }
+      return { ...state, ...emptySample, population: { family: state.population.family, params } as PopulationModel }
+    }
+    case 'hyper':
+      // La prior cambia, los datos son los mismos: el posterior se recalcula al instante.
+      return { ...state, hyper: { ...state.hyper, [action.id]: action.value } }
+    case 'preset':
+      return { ...state, hyper: action.values }
+    case 'draw': {
+      const base = commitPending(state)
+      const room = MAX_OBSERVATIONS - base.observations.length
+      const values = action.values.slice(0, Math.max(0, room))
+      if (values.length === 0) return base
+      return { ...base, pending: { id: base.nextId, values }, nextId: base.nextId + 1 }
+    }
+    case 'commit':
+      return state.pending?.id === action.id ? commitPending(state) : state
+    case 'clear':
+      return { ...state, ...emptySample }
+    case 'level':
+      return CONFIDENCE_LEVELS[action.index] ? { ...state, levelIndex: action.index } : state
+    case 'display':
+      return { ...state, display: { ...state.display, [action.key]: action.value } }
+  }
+}
+
+// ---------- Derivados ----------
+
+export function conjugateModelOf(state: Pick<UpdateState, 'family' | 'hyper' | 'population'>): ConjugateModel {
+  const get = (id: string) => state.hyper[id] as number
+  switch (state.family) {
+    case 'bernoulli':
+      return { family: 'bernoulli', prior: betaDistribution(get('a'), get('b')) }
+    case 'normal': {
+      const sigma = state.population.family === 'normal' ? state.population.params.sigma : Number.NaN
+      return { family: 'normal', prior: normalDistribution(get('m0'), get('s0')), sigma }
+    }
+    case 'exponential':
+      return { family: 'exponential', prior: gammaDistribution(get('alpha'), get('beta')) }
+  }
+}
+
+/** Valor verdadero del parámetro (p, μ o λ). */
+export function trueParameter(population: PopulationModel): number {
+  switch (population.family) {
+    case 'bernoulli':
+      return population.params.p
+    case 'normal':
+      return population.params.mu
+    case 'exponential':
+      return population.params.lambda
+    default:
+      return Number.NaN
+  }
+}
+
+export function levelOf(index: number) {
+  return CONFIDENCE_LEVELS[index] ?? (CONFIDENCE_LEVELS[DEFAULT_LEVEL_INDEX] as (typeof CONFIDENCE_LEVELS)[number])
+}
+
+/** Preset vigente, si los hiperparámetros coinciden con alguno. */
+export function activePreset(family: BayesFamily, hyper: Hyperparameters): string | null {
+  const preset = PRIOR_SPECS[family].presets.find((p) =>
+    Object.entries(p.values).every(([id, v]) => hyper[id] === v),
+  )
+  return preset?.id ?? null
+}
+
+const DISCRETE_PAD = 0.12
+const POPULATION_PAD = 0.04
+
+/** Eje de la población y la muestra (fijo por modelo y parámetros). */
+export function populationDomainOf(population: PopulationModel): Domain {
+  const pad = distributions[population.family].measure === 'pmf' ? DISCRETE_PAD : POPULATION_PAD
+  return padDomain(populationSpan(population), pad)
+}
+
+/** Eje del parámetro. p: [0, 1]. (Normal y exponencial: etapa 4.) */
+export function parameterDomainOf(state: Pick<UpdateState, 'family'>): Domain {
+  switch (state.family) {
+    case 'bernoulli':
+      return [0, 1]
+    default:
+      return [0, 1]
+  }
+}
