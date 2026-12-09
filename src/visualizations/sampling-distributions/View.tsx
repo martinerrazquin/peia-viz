@@ -121,7 +121,7 @@ export function SamplingDistributionsView() {
   return (
     <article className="vis" aria-labelledby="vis01-title">
       <header className="vis-header">
-        <h1 id="vis01-title">Distribuciones muestrales</h1>
+        <h1 id="vis01-title" tabIndex={-1}>Distribuciones muestrales</h1>
         <p className="vis-subtitle">Observá cómo distintas muestras producen distintas estimaciones.</p>
       </header>
 

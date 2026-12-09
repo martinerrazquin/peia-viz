@@ -23,6 +23,12 @@
   font-weight: 600;
   color: var(--color-text-secondary);
   letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.site-brand:hover {
+  color: var(--color-text);
+  text-decoration: underline;
 }
 
 .site-main {
@@ -45,6 +51,11 @@
 .credits-body {
   margin-top: var(--space-2);
   max-width: 70ch;
+}
+
+.credits-body p + p,
+.credits-body ul + p {
+  margin-top: var(--space-2);
 }
 
 .credits-body ul {

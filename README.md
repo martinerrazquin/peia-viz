@@ -1,16 +1,70 @@
 # peia-viz
-Visualizaciones relacionadas a probabilidad y estadística
+
+Visualizaciones interactivas de probabilidad y estadística, complementarias del curso PEIA.
+Es un sitio estático en español: todo se calcula en el navegador, sin backend, sin cuentas y
+sin enviar ni guardar datos.
+
+Visualizaciones publicadas:
+
+- **Distribuciones muestrales** (estimación puntual): población → muestra → estimador →
+  acumulación de estimaciones, con referencia teórica opcional. Distribuciones Normal,
+  Bernoulli, Uniforme y Exponencial.
 
 ## Desarrollo
 
-Requiere Node.js y npm. Todo se ejecuta localmente en JavaScript/TypeScript, sin backend.
+Requiere Node.js (versión en `.nvmrc`) y npm. Todo se ejecuta en JavaScript/TypeScript.
 
 ```bash
-npm ci             # instalar dependencias según el lockfile
-npm run dev        # servidor de desarrollo (http://localhost:5173/peia-viz/)
-npm run typecheck  # verificación de tipos
-npm run lint       # análisis estático (oxlint)
-npm test           # pruebas (Vitest)
-npm run build      # compilación estática en dist/
-npm run preview    # servir dist/ bajo la subruta /peia-viz/
+npm ci                 # instalar dependencias según el lockfile
+npm run dev            # servidor de desarrollo (http://localhost:5173/peia-viz/)
+npm run typecheck      # verificación de tipos
+npm run lint           # análisis estático (oxlint)
+npm test               # pruebas (Vitest)
+npm run build          # compilación estática en dist/
+npm run preview        # servir dist/ bajo la subruta /peia-viz/
+npm run notices        # regenerar THIRD_PARTY_NOTICES.md
+npm run notices:check  # verificar que THIRD_PARTY_NOTICES.md esté al día
 ```
+
+En desarrollo, `#galeria` muestra una galería de casos estáticos para revisión visual. No se
+incluye en el build.
+
+`scripts/screenshots.mjs` toma capturas con Playwright en varios tamaños de pantalla. Es solo
+una herramienta de revisión: el sitio no la necesita.
+
+## Estructura
+
+```text
+src/
+  core/            matemática pura y testeable: distribuciones, muestreo, estimadores,
+                   densidades exactas, formato de números, dominios y geometría de gráficos
+  components/      piezas reutilizables: gráficos SVG, controles, reloj y planificador, KaTeX
+  visualizations/
+    sampling-distributions/   VIS-01: estado, controlador, vista y referencias teóricas
+  pages/           página inicial
+  routes.ts        navegación por hash (compatible con GitHub Pages)
+```
+
+Las visualizaciones futuras (intervalos de confianza, tests, estadística bayesiana) reutilizan
+`core` y `components`.
+
+## Publicación
+
+El sitio se publica en GitHub Pages bajo `/peia-viz/` (`base` en `vite.config.ts`). El workflow
+`.github/workflows/deploy-pages.yml` está **preparado pero sin activar**: solo corre a mano.
+Antes del primer despliegue:
+
+1. Confirmar la titularidad y la licencia del repositorio (todavía no hay `LICENSE`).
+2. En *Settings → Pages*, elegir *Source: GitHub Actions*.
+3. En *Actions*, ejecutar «Publicar en GitHub Pages».
+
+El workflow verifica tipos, lint, tests y el inventario de licencias antes de compilar y
+publicar.
+
+## Créditos y licencias
+
+- Referencias de inspiración y alcance de su uso: [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+- Software de terceros distribuido con el sitio y sus licencias completas:
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). El build lo copia al sitio como
+  `THIRD_PARTY_NOTICES.txt`.
+- Licencia del código propio: pendiente de definir por el titular.

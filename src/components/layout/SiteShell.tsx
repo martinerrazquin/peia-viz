@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { routeHash } from '../../routes'
 import { Credits } from './Credits'
 import './layout.css'
 
@@ -11,7 +12,9 @@ export function SiteShell({ children }: SiteShellProps) {
   return (
     <div className="site">
       <header className="site-header">
-        <span className="site-brand">PEIA · Visualizaciones</span>
+        <a className="site-brand" href={routeHash.home}>
+          PEIA · Visualizaciones
+        </a>
       </header>
       <main className="site-main">{children}</main>
       <footer className="site-footer">

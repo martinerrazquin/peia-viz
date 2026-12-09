@@ -63,3 +63,8 @@ select {
   white-space: nowrap;
   border: 0;
 }
+
+/* Encabezados que reciben foco al navegar: sin contorno (no son controles). */
+[tabindex='-1']:focus {
+  outline: none;
+}

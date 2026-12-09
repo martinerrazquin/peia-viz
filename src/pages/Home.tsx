@@ -1,0 +1,46 @@
+import { routeHash } from '../routes'
+import './home.css'
+
+interface Entry {
+  href: string
+  title: string
+  topic: string
+  description: string
+}
+
+/** Sólo se listan visualizaciones publicadas (cada una con su especificación). */
+const entries: Entry[] = [
+  {
+    href: routeHash['sampling-distributions'],
+    title: 'Distribuciones muestrales',
+    topic: 'Estimación puntual',
+    description:
+      'Extraé muestras de una población, calculá un estimador y mirá cómo se acumulan las estimaciones. ' +
+      'Compará estimadores y observá qué cambia al variar el tamaño muestral n.',
+  },
+]
+
+export function Home() {
+  return (
+    <article className="home" aria-labelledby="home-title">
+      <h1 id="home-title" tabIndex={-1}>
+        Visualizaciones de probabilidad y estadística
+      </h1>
+      <p className="home-intro">
+        Material interactivo complementario del curso PEIA. Todo se calcula en tu navegador: no se envían ni se
+        guardan datos.
+      </p>
+      <ul className="home-list">
+        {entries.map((e) => (
+          <li key={e.href}>
+            <a className="home-card" href={e.href}>
+              <span className="home-card-topic">{e.topic}</span>
+              <span className="home-card-title">{e.title}</span>
+              <span className="home-card-description">{e.description}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </article>
+  )
+}

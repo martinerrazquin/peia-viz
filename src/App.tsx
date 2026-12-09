@@ -1,31 +1,48 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { SiteShell } from './components/layout/SiteShell'
 import './components/plots/plots.css'
+import { Home } from './pages/Home'
+import { type Route, routeFor, routeTitle } from './routes'
 import { SamplingDistributionsView } from './visualizations/sampling-distributions/View'
 
 // Galería de revisión visual: sólo en desarrollo (se elimina del build de producción).
 const Gallery = import.meta.env.DEV ? lazy(() => import('./dev/Gallery')) : null
 
-function useHash(): string {
-  const [hash, setHash] = useState(() => window.location.hash)
+function useRoute(): Route {
+  const [route, setRoute] = useState(() => routeFor(window.location.hash))
   useEffect(() => {
-    const onChange = () => setHash(window.location.hash)
+    const onChange = () => setRoute(routeFor(window.location.hash))
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
-  return hash
+  return route
 }
 
 export function App() {
-  const hash = useHash()
+  const route = useRoute()
+  const firstRender = useRef(true)
+
+  // Al cambiar de página: título, arriba de todo y foco en el encabezado (lectores de pantalla y teclado).
+  useEffect(() => {
+    document.title = routeTitle[route]
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    window.scrollTo(0, 0)
+    document.querySelector<HTMLElement>('main h1')?.focus()
+  }, [route])
+
   return (
     <SiteShell>
-      {Gallery && hash === '#galeria' ? (
+      {route === 'gallery' && Gallery ? (
         <Suspense fallback={<p>Cargando galería…</p>}>
           <Gallery />
         </Suspense>
-      ) : (
+      ) : route === 'sampling-distributions' ? (
         <SamplingDistributionsView />
+      ) : (
+        <Home />
       )}
     </SiteShell>
   )
