@@ -20,6 +20,7 @@ import {
   createInitialState,
   type IntervalsState,
   parameterOf,
+  ownIntervalDomainFor,
   populationDomainFor,
   prepare,
   procedureOf,
@@ -87,7 +88,13 @@ export class IntervalsController {
   /** Reiniciar: B = 0 y ejes recompuestos; conserva configuración y nivel. */
   reset = (): void => {
     const run = this.runner.cancel()
-    this.update({ ...run, ...emptyResults(), populationDomain: populationDomainFor(this.state.config.model, null) })
+    const { config } = this.state
+    this.update({
+      ...run,
+      ...emptyResults(),
+      populationDomain: populationDomainFor(config.model, null),
+      ownIntervalDomain: ownIntervalDomainFor(config, null),
+    })
   }
 
   // ---------- Nivel (recalcula, no reinicia) ----------
@@ -171,12 +178,14 @@ export class IntervalsController {
     const run = this.runner.cancel()
     const s = this.state
     const sameFamily = s.config.model.family === config.model.family
+    const sameTarget = sameFamily && procedureOf(s.config).target === procedureOf(config).target
     this.update({
       ...run,
       ...emptyResults(),
       config,
       prepared: prepare(config, s.levelIndex),
       populationDomain: populationDomainFor(config.model, sameFamily ? s.populationDomain : null),
+      ownIntervalDomain: ownIntervalDomainFor(config, sameTarget ? s.ownIntervalDomain : null),
       sampleSizeNotice: notice,
     })
   }

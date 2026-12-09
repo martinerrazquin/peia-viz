@@ -53,7 +53,7 @@ export function ConfidenceIntervalsView() {
   const populationRef = useRef<HTMLDivElement>(null)
   const sampleRef = useRef<HTMLDivElement>(null)
   const stackRef = useRef<HTMLDivElement>(null)
-  const formulaRef = useRef<HTMLSpanElement>(null)
+  const intervalRowRef = useRef<HTMLElement>(null)
   const [geometry, setGeometry] = useState<OverlayGeometry | null>(null)
 
   const { config, prepared } = state
@@ -83,16 +83,15 @@ export function ConfidenceIntervalsView() {
     const pop = populationRef.current
     const smp = sampleRef.current
     const stack = stackRef.current
-    const formula = formulaRef.current
-    if (!column || !pop || !smp || !stack || !formula) return
+    const row = intervalRowRef.current
+    if (!column || !pop || !smp || !stack || !row) return
     const top = column.getBoundingClientRect().top
-    const f = formula.getBoundingClientRect()
     const next: OverlayGeometry = {
       width,
       populationTop: pop.getBoundingClientRect().top - top,
       sampleTop: smp.getBoundingClientRect().top - top,
       stackTop: stack.getBoundingClientRect().top - top,
-      formulaY: f.top - top + f.height / 2,
+      formulaBottom: row.getBoundingClientRect().bottom - top,
       populationHeight: POPULATION_HEIGHT,
       sampleHeight: SAMPLE_HEIGHT,
       stackHeight: STACK_HEIGHT,
@@ -202,7 +201,11 @@ export function ConfidenceIntervalsView() {
         </section>
 
         {/* 3 · Procedimiento, nivel e intervalo de la muestra */}
-        <section className="stage stage-estimator stage-interval" aria-label="Intervalo de confianza de la muestra">
+        <section
+          ref={intervalRowRef}
+          className="stage stage-estimator stage-interval"
+          aria-label="Intervalo de confianza de la muestra"
+        >
           <div className="interval-controls">
             <Select
               id="procedure"
@@ -222,7 +225,6 @@ export function ConfidenceIntervalsView() {
             />
           </div>
           <span
-            ref={formulaRef}
             className={`estimator-formula interval-formula${phase === 'computing' ? ' is-computing' : ''}${shown?.provisional ? ' is-provisional' : ''}`}
           >
             <TeX tex={formulaTex} />
@@ -248,6 +250,7 @@ export function ConfidenceIntervalsView() {
               width={width}
               height={STACK_HEIGHT}
               maxRows={STACK_ROWS}
+              axisLabel={sameUnits ? undefined : target.symbolText}
               emptyMessage="Cada muestra va a agregar acá su intervalo."
             />
           </div>

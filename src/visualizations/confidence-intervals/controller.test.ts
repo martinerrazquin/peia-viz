@@ -7,7 +7,7 @@ import { summarizeNormal, tMeanUnknownSigma } from '../../core/intervals/normalP
 import { countingRandom, createSeededRandom } from '../../core/random/seeded'
 import { IntervalsController } from './controller'
 import { intervalTex } from './formulas'
-import { displayedReplica, displayedSample, meanWidth, stackIntervals } from './state'
+import { displayedReplica, displayedSample, intervalDomain, meanWidth, stackIntervals, varianceAxisFactor } from './state'
 
 const REPLICA_MS = Object.values(PHASE_MS).reduce((a, b) => a + b, 0)
 
@@ -193,5 +193,75 @@ describe('fórmulas', () => {
     expect(upper).toBeCloseTo(1.7906, 3)
     expect(tex).toContain('\\left[-0{,}9706;\\ 1{,}791\\right]')
     expect(intervalTex(prepared, null, 2)).toContain('\\text{—}')
+  })
+})
+
+describe('varianza σ² (χ²): eje propio', () => {
+  it('factor del eje: percentil 90 del extremo superior al 95 %, acotado a [2, 8]', () => {
+    expect(varianceAxisFactor(10)).toBeCloseTo(5.44, 2)
+    expect(varianceAxisFactor(2)).toBe(8)
+    expect(varianceAxisFactor(500)).toBe(2)
+  })
+
+  it('al elegir χ² el eje va desde 0 y no depende del nivel', () => {
+    const { c } = setup()
+    expect(c.getState().ownIntervalDomain).toBeNull()
+    c.setProcedure('chi2-variance')
+    const domain = intervalDomain(c.getState())
+    expect(domain[0]).toBe(0)
+    expect(domain[1]).toBeCloseTo(4 * varianceAxisFactor(10) * 1.04, 10) // σ² = 4
+    c.setLevel(3)
+    expect(intervalDomain(c.getState())).toEqual(domain)
+  })
+
+  it('sólo se expande mientras se cubre σ²; Reiniciar y cambiar de parámetro lo recomponen', () => {
+    const { c } = setup()
+    c.setProcedure('chi2-variance')
+    const at10 = intervalDomain(c.getState())
+    c.setN(100) // necesitaría [0, 2σ²]: se conserva el más amplio
+    expect(intervalDomain(c.getState())).toEqual(at10)
+    c.setN(4) // necesita más: se expande
+    expect(intervalDomain(c.getState())[1]).toBeGreaterThan(at10[1])
+    c.setN(100)
+    c.reset()
+    expect(intervalDomain(c.getState())[1]).toBeCloseTo(4 * 2 * 1.04, 10)
+    c.setProcedure('t-mean')
+    expect(c.getState().ownIntervalDomain).toBeNull()
+    expect(intervalDomain(c.getState())).toEqual(c.getState().populationDomain)
+  })
+
+  it('n mínimo 2: desde z con n = 1, elegir χ² ajusta n con aviso', () => {
+    const { c } = setup()
+    c.setProcedure('z-mean')
+    c.setN(1)
+    c.setProcedure('chi2-variance')
+    expect(c.getState().config.n).toBe(2)
+    expect(c.getState().sampleSizeNotice).toMatch(/al menos 2/)
+  })
+
+  it('lote: estimación s², intervalos asimétricos alrededor de s² y cobertura cercana a 95 %', () => {
+    const { c, scheduler } = setup()
+    c.setProcedure('chi2-variance')
+    runBatch(c, scheduler, 4000)
+    const s = c.getState()
+    for (const row of stackIntervals(s)) {
+      expect(row.lower).toBeLessThan(row.estimate)
+      expect(row.upper - row.estimate).toBeGreaterThan(row.estimate - row.lower)
+    }
+    const rate = s.tally.covered / s.summaries.length
+    expect(Math.abs(rate - 0.95)).toBeLessThan(4.5 * Math.sqrt((0.95 * 0.05) / 4000))
+  })
+
+  it('fórmula con números', () => {
+    const { c, clock } = setup()
+    c.setProcedure('chi2-variance')
+    c.step()
+    clock.advance(REPLICA_MS + 50)
+    const s = c.getState()
+    const tex = intervalTex(s.prepared, s.lastCompleted?.stats ?? null, 2)
+    expect(tex).toContain('\\chi^2_{9;\\,0{,}975}')
+    expect(tex).toContain('\\chi^2_{9;\\,0{,}025}')
+    expect(tex).toContain('{19{,}02}')
+    expect(tex).toContain('{2{,}7}')
   })
 })

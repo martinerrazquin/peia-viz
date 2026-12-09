@@ -15,8 +15,5 @@ export const MAX_INTERVALS = MAX_RESULTS
 /** Intervalos visibles en la pila. */
 export const STACK_ROWS = MAX_STACK_ROWS
 
-/**
- * Procedimientos ofrecidos por ahora (la etapa 4 suma χ² para σ², con su eje
- * propio, y la etapa 5 la Bernoulli).
- */
-export const OFFERED_PROCEDURES: ReadonlySet<string> = new Set(['z-mean', 't-mean'])
+/** Procedimientos ofrecidos para la Normal (la etapa 5 suma la Bernoulli). */
+export const OFFERED_PROCEDURES: ReadonlySet<string> = new Set(['z-mean', 't-mean', 'chi2-variance'])

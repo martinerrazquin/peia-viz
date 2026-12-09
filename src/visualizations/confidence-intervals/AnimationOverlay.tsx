@@ -18,8 +18,8 @@ import type { IntervalsState } from './state'
 export interface OverlayGeometry extends SamplingGeometry {
   stackTop: number
   stackHeight: number
-  /** Centro vertical de la fórmula con números. */
-  formulaY: number
+  /** Borde inferior de la fila del intervalo (fórmula con números). */
+  formulaBottom: number
 }
 
 interface AnimationOverlayProps {
@@ -77,10 +77,12 @@ export function AnimationOverlay({
     const endLeft = clamp(stack.x(pendingInterval.lower))
     const endRight = clamp(stack.x(pendingInterval.upper))
     const endY = g.stackTop + PLOT_MARGIN.top + rowCenter(0, rows)
-    // Mismas unidades: parte de la estimación sobre el eje de la muestra. Si no (σ²), parte de la fórmula.
+    // Mismas unidades: parte de la estimación sobre el eje de la muestra. Si no (σ²), parte de debajo
+    // de la fórmula que lo calculó, ya en el eje de la pila (sin tapar la fórmula).
     const sampleAxisY = g.sampleTop + PLOT_MARGIN.top + makeLayout(g.width, g.sampleHeight, populationDomain).innerHeight
-    const center = sameUnits ? clamp(stack.x(pending.estimate)) : (endLeft + endRight) / 2
-    const startY = sameUnits ? sampleAxisY : g.formulaY
+    // Se abre desde la estimación puntual (x̄ o s²), que no siempre es el centro (χ² es asimétrico).
+    const center = clamp(stack.x(pending.estimate))
+    const startY = sameUnits ? sampleAxisY : g.formulaBottom + 10
     // Primera mitad: se abre en su lugar; segunda mitad: baja a la pila.
     const open = easeCubicInOut(Math.min(1, frame.progress * 2))
     const move = easeCubicInOut(Math.max(0, frame.progress * 2 - 1))

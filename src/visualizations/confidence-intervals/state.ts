@@ -16,6 +16,7 @@ import { contains } from '../../core/intervals/coverage'
 import { CONFIDENCE_LEVELS, type ConfidenceLevel, DEFAULT_LEVEL_INDEX } from '../../core/intervals/levels'
 import type { PreparedInterval } from '../../core/intervals/types'
 import { containsDomain, type Domain, padDomain, populationSpan, unionDomain } from '../../core/plotting/domains'
+import { chiSquareQuantile } from '../../core/statistics/chiSquare'
 import { DEFAULT_N, DEFAULT_PROCEDURE, STACK_ROWS } from './config'
 
 export interface Config {
@@ -52,6 +53,12 @@ export interface IntervalsState extends RunState<Replica> {
   showTrueValue: boolean
   /** Eje de población y muestra: sólo se expande dentro de una familia; «Reiniciar» lo recompone. */
   populationDomain: Domain
+  /**
+   * Eje propio de los intervalos cuando el parámetro no tiene las unidades de X
+   * (σ²); null si comparten el de la población. Misma política: sólo se expande
+   * mientras no cambie el parámetro cubierto.
+   */
+  ownIntervalDomain: Domain | null
   sampleSizeNotice: string | null
 }
 
@@ -89,7 +96,36 @@ export function populationDomainFor(model: PopulationModel, previous: Domain | n
 
 /** Eje de los intervalos: el de la población cuando el parámetro tiene las unidades de X. */
 export function intervalDomain(state: IntervalsState): Domain {
-  return state.populationDomain
+  return state.ownIntervalDomain ?? state.populationDomain
+}
+
+/** Límites del eje de σ², en múltiplos de σ². */
+const VARIANCE_AXIS_MIN = 2
+const VARIANCE_AXIS_MAX = 8
+
+/**
+ * Extremo derecho del eje de σ², en múltiplos de σ²: el percentil 90 del
+ * extremo superior de un intervalo al 95 %, (n − 1)S²/χ²_{n−1; 0,025}, que vale
+ * σ²·χ²_{n−1; 0,9}/χ²_{n−1; 0,025}. Se acota a [2, 8]: con n chico los
+ * extremos superiores son enormes y esos intervalos se recortan con flecha.
+ * No depende del nivel elegido, así que el eje no cambia al moverlo.
+ */
+export function varianceAxisFactor(n: number): number {
+  const df = n - 1
+  const factor = chiSquareQuantile(0.9, df) / chiSquareQuantile(0.025, df)
+  return Math.min(VARIANCE_AXIS_MAX, Math.max(VARIANCE_AXIS_MIN, factor))
+}
+
+const OWN_AXIS_PAD = 0.04
+
+/** Eje propio para la configuración (null si el parámetro tiene las unidades de X); expande el anterior. */
+export function ownIntervalDomainFor(config: Config, previous: Domain | null): Domain | null {
+  if (sameUnitsAsX(config)) return null
+  const truth = parameterOf(config)
+  const upper = truth * varianceAxisFactor(config.n)
+  const needed: Domain = [0, upper * (1 + OWN_AXIS_PAD)]
+  if (!previous) return needed
+  return containsDomain(previous, needed) ? previous : unionDomain(previous, needed)
 }
 
 export function createInitialState(run: RunState<Replica>): IntervalsState {
@@ -104,6 +140,7 @@ export function createInitialState(run: RunState<Replica>): IntervalsState {
     lastCompleted: null,
     showTrueValue: true,
     populationDomain: populationDomainFor(config.model, null),
+    ownIntervalDomain: ownIntervalDomainFor(config, null),
     sampleSizeNotice: null,
   }
 }
