@@ -14,7 +14,7 @@ import { type IntervalFamily, proceduresFor } from '../../core/intervals/catalog
 import { CONFIDENCE_LEVELS } from '../../core/intervals/levels'
 import { browserRandom, type RandomSource } from '../../core/random/random'
 import { sampleIID } from '../../core/sampling/sample'
-import { MAX_INTERVALS, OFFERED_PROCEDURES } from './config'
+import { MAX_INTERVALS, OFFERED_PROCEDURES, PARAMETER_LIMITS } from './config'
 import {
   addToTally,
   type Config,
@@ -95,7 +95,7 @@ export class IntervalsController {
       ...run,
       ...emptyResults(),
       populationDomain: populationDomainFor(config.model, null),
-      ownIntervalDomain: ownIntervalDomainFor(config, null),
+      ownIntervalDomain: ownIntervalDomainFor(config),
     })
   }
 
@@ -127,7 +127,9 @@ export class IntervalsController {
   setParam = (id: string, value: number): void => {
     const { model } = this.state.config
     if (!(id in model.params)) return
-    const params = { ...model.params, [id]: value }
+    const limits = PARAMETER_LIMITS[id]
+    const clamped = limits ? Math.min(limits.max, Math.max(limits.min, value)) : value
+    const params = { ...model.params, [id]: clamped }
     this.applyConfig({ ...this.state.config, model: { ...model, params } as typeof model }, null)
   }
 
@@ -198,14 +200,13 @@ export class IntervalsController {
     const run = this.runner.cancel()
     const s = this.state
     const sameFamily = s.config.model.family === config.model.family
-    const sameTarget = sameFamily && procedureOf(s.config).target === procedureOf(config).target
     this.update({
       ...run,
       ...emptyResults(),
       config,
       prepared: prepare(config, s.levelIndex),
       populationDomain: populationDomainFor(config.model, sameFamily ? s.populationDomain : null),
-      ownIntervalDomain: ownIntervalDomainFor(config, sameTarget ? s.ownIntervalDomain : null),
+      ownIntervalDomain: ownIntervalDomainFor(config),
       sampleSizeNotice: notice,
       showExactLevel: resetToggles ? false : s.showExactLevel,
     })

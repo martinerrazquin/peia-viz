@@ -205,9 +205,10 @@ describe('fórmulas', () => {
 })
 
 describe('varianza σ² (χ²): eje propio', () => {
-  it('factor del eje: percentil 90 del extremo superior al 95 %, acotado a [2, 8]', () => {
+  it('factor del eje: percentil 90 del extremo superior al 95 %, acotado a [2, 30]', () => {
     expect(varianceAxisFactor(10)).toBeCloseTo(5.44, 2)
-    expect(varianceAxisFactor(2)).toBe(8)
+    expect(varianceAxisFactor(2)).toBe(30)
+    expect(varianceAxisFactor(4)).toBeCloseTo(28.97, 2) // χ²₃;0,9 / χ²₃;0,025 = 6,2514 / 0,21580
     expect(varianceAxisFactor(500)).toBe(2)
   })
 
@@ -222,17 +223,15 @@ describe('varianza σ² (χ²): eje propio', () => {
     expect(intervalDomain(c.getState())).toEqual(domain)
   })
 
-  it('sólo se expande mientras se cubre σ²; Reiniciar y cambiar de parámetro lo recomponen', () => {
+  it('se recompone en cada cambio de configuración (la pila queda vacía)', () => {
     const { c } = setup()
     c.setProcedure('chi2-variance')
-    const at10 = intervalDomain(c.getState())
-    c.setN(100) // necesitaría [0, 2σ²]: se conserva el más amplio
-    expect(intervalDomain(c.getState())).toEqual(at10)
-    c.setN(4) // necesita más: se expande
-    expect(intervalDomain(c.getState())[1]).toBeGreaterThan(at10[1])
-    c.setN(100)
-    c.reset()
+    c.setN(2)
+    expect(intervalDomain(c.getState())[1]).toBeCloseTo(4 * 30 * 1.04, 10)
+    c.setN(100) // vuelve a [0, 2σ²]: no queda el eje de n = 2
     expect(intervalDomain(c.getState())[1]).toBeCloseTo(4 * 2 * 1.04, 10)
+    c.setParam('sigma', 1)
+    expect(intervalDomain(c.getState())[1]).toBeCloseTo(2 * 1.04, 10)
     c.setProcedure('t-mean')
     expect(c.getState().ownIntervalDomain).toBeNull()
     expect(intervalDomain(c.getState())).toEqual(c.getState().populationDomain)
@@ -313,15 +312,13 @@ describe('Bernoulli: Wald y Wilson', () => {
     expect(Math.abs(rate - exact)).toBeLessThan(4.5 * Math.sqrt((exact * (1 - exact)) / 5000))
   })
 
-  it('p = 0: todas las muestras dan k = 0 y todos los intervalos contienen a p', () => {
-    const { c, scheduler } = setup()
+  it('p se limita a [0,01; 0,99] en esta vista', () => {
+    const { c } = setup()
     c.setFamily('bernoulli')
     c.setParam('p', 0)
-    runBatch(c, scheduler, 200)
-    const s = c.getState()
-    expect(s.tally.covered).toBe(200)
-    expect(stackIntervals(s).every((r) => r.lower === 0 && r.upper === 0)).toBe(true)
-    expect(exactLevel({ ...s, showExactLevel: true })).toBe(1)
+    expect(c.getState().config.model.params).toEqual({ p: 0.01 })
+    c.setParam('p', 1)
+    expect(c.getState().config.model.params).toEqual({ p: 0.99 })
   })
 
   it('fórmulas con números', () => {

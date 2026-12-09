@@ -21,7 +21,7 @@ import { formatInteger, formatNumber, formatPercent } from '../../core/format/nu
 import { type IntervalFamily, intervalFamilies, proceduresFor } from '../../core/intervals/catalog'
 import { CONFIDENCE_LEVELS } from '../../core/intervals/levels'
 import { AnimationOverlay, type OverlayGeometry } from './AnimationOverlay'
-import { MAX_INTERVALS, OFFERED_PROCEDURES, STACK_ROWS } from './config'
+import { MAX_INTERVALS, OFFERED_PROCEDURES, PARAMETER_LIMITS, STACK_ROWS } from './config'
 import { intervalTex } from './formulas'
 import {
   displayedReplica,
@@ -155,7 +155,7 @@ export function ConfidenceIntervalsView() {
               <TeX tex={withModel(config.model, (d, p) => d.texWithValues(p))} />
             </span>
             <div className="stage-controls">
-              <ParameterSliders model={config.model} onChange={controller.setParam} />
+              <ParameterSliders model={config.model} onChange={controller.setParam} limits={PARAMETER_LIMITS} />
             </div>
           </div>
           <div ref={populationRef}>
